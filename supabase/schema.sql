@@ -27,15 +27,11 @@ create trigger trg_chamados_updated_at
 before update on public.chamados
 for each row execute function public.atualizar_updated_at();
 
--- O acesso anônimo abaixo permite edição por qualquer pessoa que tenha a URL.
--- Ative somente se esse compartilhamento aberto for realmente desejado.
+-- Segurança: RLS ativado e sem políticas públicas por padrão.
+-- Não adicione acesso anônimo irrestrito: os chamados podem conter
+-- nomes, telefones e endereços de clientes. Vamos configurar acesso
+-- autenticado e compartilhamento controlado na próxima etapa.
 alter table public.chamados enable row level security;
-drop policy if exists "Acesso publico aos chamados" on public.chamados;
-create policy "Acesso publico aos chamados"
-on public.chamados for all
-to anon, authenticated
-using (true)
-with check (true);
 
 -- Exclusão automática após 72 horas: executar periodicamente via Supabase Cron.
 create or replace function public.excluir_chamados_antigos()
