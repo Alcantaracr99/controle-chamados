@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10243a">
+  <title>Controle de Chamados</title>
+  <style>
+    :root{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#172536;background:#f3f6fa}
+    *{box-sizing:border-box}body{margin:0}header{background:#10243a;color:white;padding:22px max(18px,calc((100% - 1180px)/2))}
+    header h1{margin:0;font-size:1.45rem}header p{margin:6px 0 0;color:#c6d4e2;font-size:.92rem}
+    main{max-width:1180px;margin:24px auto;padding:0 16px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}
+    .stat,.panel{background:white;border:1px solid #e1e8f0;border-radius:12px;padding:16px;box-shadow:0 2px 8px #10243a0a}
+    .stat span{display:block;color:#64748b;font-size:.85rem}.stat strong{font-size:1.55rem}
+    .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:14px}
+    button{border:0;border-radius:8px;padding:10px 14px;font-weight:650;cursor:pointer;background:#1769aa;color:white}
+    button.secondary{background:#e8eef5;color:#20364b}button.danger{background:#b42318}
+    .table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:850px}th,td{padding:11px 9px;border-bottom:1px solid #e8edf3;text-align:left;vertical-align:middle}
+    th{font-size:.8rem;color:#607187;background:#f8fafc}td input,td select,td textarea{width:100%;min-width:90px;border:1px solid #d6dee8;border-radius:6px;padding:8px;font:inherit;background:white}
+    td textarea{min-width:160px;resize:vertical}td .actions{display:flex;gap:6px}
+    .empty{text-align:center;color:#68788b;padding:30px}.notice{padding:12px 14px;border-radius:8px;margin:0 0 16px;background:#fff7e6;color:#815400;border:1px solid #f4dfad}
+    .notice.ok{background:#eaf7ef;color:#17643a;border-color:#b8e2c7}.hidden{display:none!important}
+    @media(max-width:620px){main{margin:16px auto}.stats{gap:8px}.stat{padding:12px}.stat strong{font-size:1.25rem}.stat span{font-size:.75rem}header{padding:18px}}
+  </style>
+</head>
+<body>
+<header><h1>Controle de Chamados</h1><p>Visualize, atualize e acompanhe os chamados da equipe.</p></header>
+<main>
+  <div id="connectionNotice" class="notice">Configure o Supabase para ativar o salvamento e o compartilhamento online.</div>
+  <section class="stats" aria-label="Resumo dos chamados">
+    <div class="stat"><span>Total de chamados</span><strong id="totalCount">0</strong></div>
+    <div class="stat"><span>Concluídos (✅)</span><strong id="doneCount">0</strong></div>
+    <div class="stat"><span>Pendentes / em atendimento</span><strong id="pendingCount">0</strong></div>
+  </section>
+  <div class="toolbar">
+    <strong>Chamados cadastrados</strong>
+    <button id="addButton" type="button">+ Novo chamado</button>
+  </div>
+  <section class="panel">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>ID cliente</th><th>Nome do cliente</th><th>Telefone</th><th>Endereço / detalhes</th><th>Descrição do serviço</th><th>Status</th><th>Ações</th></tr></thead>
+        <tbody id="callsBody"><tr><td colspan="7" class="empty">Carregando chamados…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+  <p style="color:#718096;font-size:.82rem;margin:12px 2px">As alterações só serão compartilhadas entre dispositivos depois da configuração do banco online.</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./config.js"></script>
+<script>
+(() => {
+  const config = window.APP_CONFIG || {};
+  const ready = Boolean(config.supabaseUrl && config.supabaseAnonKey &&
+    !config.supabaseUrl.includes('COLOQUE_') && !config.supabaseAnonKey.includes('COLOQUE_'));
+  const notice = document.getElementById('connectionNotice');
+  const body = document.getElementById('callsBody');
+  let client = null, calls = [];
+
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const statusOptions = ['Pendente','Em andamento','✅','❌','✅❌'];
+  function updateStats(){
+    document.getElementById('totalCount').textContent = calls.length;
+    document.getElementById('doneCount').textContent = calls.filter(c => c.status === '✅').length;
+    document.getElementById('pendingCount').textContent = calls.filter(c => c.status !== '✅').length;
+  }
+  function render(){
+    updateStats();
+    if(!calls.length){body.innerHTML='<tr><td colspan="7" class="empty">Nenhum chamado cadastrado.</td></tr>';return;}
+    body.innerHTML = calls.map(c => `<tr data-id="${esc(c.id)}">
+      <td><input data-field="cliente_id" aria-label="ID do cliente" value="${esc(c.cliente_id)}"></td>
+      <td><input data-field="cliente_nome" aria-label="Nome do cliente" value="${esc(c.cliente_nome)}"></td>
+      <td><input data-field="telefone" aria-label="Telefone" value="${esc(c.telefone)}"></td>
+      <td><textarea data-field="endereco" aria-label="Endereço e detalhes" rows="2">${esc(c.endereco)}</textarea></td>
+      <td><textarea data-field="descricao" aria-label="Descrição do serviço" rows="2">${esc(c.descricao)}</textarea></td>
+      <td><select data-field="status" aria-label="Status">${statusOptions.map(s=>`<option ${c.status===s?'selected':''}>${s}</option>`).join('')}</select></td>
+      <td><div class="actions"><button class="save" type="button">Salvar</button><button class="delete danger" type="button" aria-label="Excluir chamado">Excluir</button></div></td>
+    </tr>`).join('');
+  }
+  function notify(message, ok=false){notice.textContent=message;notice.className='notice'+(ok?' ok':'');}
+  async function load(){
+    if(!ready || !window.supabase){notify('Configure o Supabase para ativar o salvamento e o compartilhamento online.');calls=[];render();return;}
+    client = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey);
+    const {data,error}=await client.from('chamados').select('*').order('created_at',{ascending:false});
+    if(error){notify('Não foi possível carregar: '+error.message);return;}
+    calls=data||[];render();notify('Conectado ao banco online. As alterações salvas ficam disponíveis para a equipe.',true);
+    client.channel('chamados-live').on('postgres_changes',{event:'*',schema:'public',table:'chamados'},load).subscribe();
+  }
+  document.getElementById('addButton').addEventListener('click',async()=>{
+    if(!client){notify('O banco online ainda não foi configurado.');return;}
+    const {data,error}=await client.from('chamados').insert({cliente_id:'',cliente_nome:'',telefone:'',endereco:'',descricao:'',status:'Pendente'}).select().single();
+    if(error){notify('Erro ao criar chamado: '+error.message);return;} calls.unshift(data);render();
+  });
+  body.addEventListener('click',async e=>{
+    const row=e.target.closest('tr[data-id]');if(!row||!client)return;
+    const id=row.dataset.id;
+    if(e.target.classList.contains('save')){
+      const payload={};row.querySelectorAll('[data-field]').forEach(el=>payload[el.dataset.field]=el.value);
+      const {data,error}=await client.from('chamados').update(payload).eq('id',id).select().single();
+      if(error){notify('Erro ao salvar: '+error.message);return;}
+      calls=calls.map(c=>String(c.id)===String(id)?data:c);render();notify('Alterações salvas.',true);
+    }
+    if(e.target.classList.contains('delete')){
+      if(!confirm('Excluir este chamado?'))return;
+      const {error}=await client.from('chamados').delete().eq('id',id);
+      if(error){notify('Erro ao excluir: '+error.message);return;}
+      calls=calls.filter(c=>String(c.id)!==String(id));render();notify('Chamado excluído.',true);
+    }
+  });
+  load();
+})();
+</script>
+</body>
+</html>
