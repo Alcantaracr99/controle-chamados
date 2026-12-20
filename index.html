@@ -96,31 +96,42 @@
   }
 
   function parseOS(rawText) {
-    const blocks = String(rawText || '').split(/(?=Cliente\s*ID\s*:)/i)
-      .map(part => part.trim()).filter(part => /Cliente\s*ID\s*:/i.test(part));
-
-    return blocks.map(block => {
-      const lines = block.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
-      const first = lines.find(line => /Cliente\s*ID\s*:/i.test(line)) || '';
-      const idMatch = first.match(/Cliente\s*ID\s*:\s*(\d+)\s*(?:[–—-]\s*(.*))?$/i);
-      const nextName = lines[lines.indexOf(first) + 1] || '';
-      const get = label => {
-        const re = new RegExp('^' + label + '\\s*:\\s*(.*)$', 'i');
-        const line = lines.find(item => re.test(item));
-        return line ? line.match(re)[1].trim() : '';
-      };
+    const text = String(rawText || '').replace(/\r/g, '');
+    const starts = [...text.matchAll(/(?:^|\n)\s*Cliente\s*ID\s*:\s*(\d+)/gim)];
+    return starts.map((match, index) => {
+      const start = match.index + (match[0].startsWith('\n') ? 1 : 0);
+      const contentStart = match.index + match[0].length;
+      const end = index + 1 < starts.length ? starts[index + 1].index : text.length;
+      let block = text.slice(contentStart, end).trim().replace(/^[\s:–—-]+/, '');
+      const addressMatch = block.match(/\*([^*]+)\*/);
+      const endereco = addressMatch ? addressMatch[1].trim() : '';
+      if (addressMatch) block = block.replace(addressMatch[0], ' ');
+      const phonePattern = /(?:\+?55[\s.-]?)?(?:\(?\d{2}\)?[\s.-]?)?(?:9\d{4}|\d{4})[\s.-]?\d{4}/g;
+      const phoneMatches = [...block.matchAll(phonePattern)].map(item => item[0].trim());
+      block = block.replace(phonePattern, ' ').replace(/\btelefone\b/gi, ' ').replace(/\s+/g, ' ').trim();
+      const issuePattern = /\b(?:cliente\s+(?:os|off|offline|los|loss|reclam\w*|relat\w*|informa\w*)|off(?:line)?\b|los\b|loss\b|oscilando\b|reclam\w*\b|relat\w*\b|fio\s+(?:baixo|ca[ií]do)|ir\s+de\s+manh[ãa]|lentid[aã]o|lento\b|verificar\b|ligar\s+normal\b)\b/i;
+      const issueMatch = issuePattern.exec(block);
+      let cliente_nome = issueMatch ? block.slice(0, issueMatch.index) : block;
+      let descricao = issueMatch ? block.slice(issueMatch.index) : '';
+      cliente_nome = cliente_nome.replace(/[\s.,;:–—-]+$/, '').trim();
+      descricao = descricao.replace(/^[\s.,;:–—-]+/, '').trim();
+      const availability = [];
+      for (const pattern of [/\bir\s+de\s+manh[ãa]\b/ig, /\b(?:cliente\s+)?s[oó]\s+vai\s+estar\s+dispon[ií]vel\s+at[eé]\s+[^\s,.;]+/ig]) {
+        for (const item of descricao.matchAll(pattern)) availability.push(item[0].trim());
+      }
+      const extras = phoneMatches.slice(1);
       return {
-        cliente_id: idMatch ? idMatch[1].trim() : '',
-        cliente_nome: (idMatch && idMatch[2] ? idMatch[2].trim() : '') || (nextName && !/:/.test(nextName) ? nextName : ''),
-        telefone: get('Telefone'),
-        endereco: get('Endereço') || get('Endereco'),
-        descricao: get('Problema') || get('Serviço'),
-        disponibilidade: get('Disponibilidade'),
+        cliente_id: match[1],
+        cliente_nome: cliente_nome || 'Nome não identificado',
+        telefone: phoneMatches[0] || '',
+        endereco,
+        descricao,
+        disponibilidade: [...new Set(availability)].join('; '),
         servico_realizado: '',
-        observacao: get('Observação') || get('Observacao'),
+        observacao: extras.length ? 'Telefones adicionais: ' + extras.join(' / ') : '',
         status: 'Pendente'
       };
-    }).filter(item => item.cliente_id || item.cliente_nome || item.telefone || item.endereco || item.descricao);
+    }).filter(item => item.cliente_id);
   }
 
   function updateStats() {
@@ -231,9 +242,15 @@
       preview.textContent = 'Não encontrei chamados. Confira se cada bloco começa com “Cliente ID:”.';
       return;
     }
-    preview.innerHTML = '<strong>' + parsedOS.length + ' chamado(s) identificado(s):</strong><ol>' +
-      parsedOS.map(item => '<li>' + esc(item.cliente_id) + ' — ' + esc(item.cliente_nome || 'Nome não identificado') + ' | ' + esc(item.telefone || 'Sem telefone') + '</li>').join('') +
-      '</ol>';
+    preview.innerHTML = '<strong>' + parsedOS.length + ' chamado(s) identificado(s):</strong><div style="display:grid;gap:10px;margin-top:10px">' +
+      parsedOS.map(item => '<div style="border:1px solid #e1e8f0;border-radius:8px;padding:10px">' +
+        '<strong>' + esc(item.cliente_id) + ' — ' + esc(item.cliente_nome) + '</strong>' +
+        '<div><b>Telefone:</b> ' + esc(item.telefone || 'Não identificado') + '</div>' +
+        '<div><b>Endereço:</b> ' + esc(item.endereco || 'Não identificado') + '</div>' +
+        '<div><b>Problema:</b> ' + esc(item.descricao || 'Não identificado') + '</div>' +
+        (item.disponibilidade ? '<div><b>Disponibilidade:</b> ' + esc(item.disponibilidade) + '</div>' : '') +
+        (item.observacao ? '<div><b>Observação:</b> ' + esc(item.observacao) + '</div>' : '') +
+        '</div>').join('') + '</div>';
   });
 
   document.getElementById('confirmImport').addEventListener('click', async () => {
