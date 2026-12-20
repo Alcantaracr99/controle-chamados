@@ -52,8 +52,8 @@
   <section class="panel">
     <div class="table-wrap">
       <table>
-        <thead><tr><th>ID cliente</th><th>Nome do cliente</th><th>Telefone</th><th>Endereço / detalhes</th><th>Descrição do serviço</th><th>Status</th><th>Ações</th></tr></thead>
-        <tbody id="callsBody"><tr><td colspan="7" class="empty">Carregando chamados…</td></tr></tbody>
+        <thead><tr><th>ID cliente</th><th>Nome do cliente</th><th>Telefone</th><th>Endereço / detalhes</th><th>Problema / OS</th><th>Serviço realizado</th><th>Observações</th><th>Status</th><th>Ações</th></tr></thead>
+        <tbody id="callsBody"><tr><td colspan="9" class="empty">Carregando chamados…</td></tr></tbody>
       </table>
     </div>
   </section>
@@ -99,7 +99,9 @@
       <td><input data-field="cliente_nome" aria-label="Nome do cliente" value="${esc(c.cliente_nome)}"></td>
       <td><a href="${waUrl(c.telefone)}" target="_blank" rel="noopener" aria-label="Abrir conversa no WhatsApp">${esc(c.telefone || 'Sem telefone')}</a><input data-field="telefone" aria-label="Telefone" value="${esc(c.telefone)}"></td>
       <td><textarea data-field="endereco" aria-label="Endereço e detalhes" rows="2">${esc(c.endereco)}</textarea></td>
-      <td><textarea data-field="descricao" aria-label="Descrição do serviço" rows="2">${esc(c.descricao)}</textarea></td>
+      <td><textarea data-field="descricao" aria-label="Problema ou OS" rows="2">${esc(c.descricao)}</textarea></td>
+      <td><textarea data-field="servico_realizado" aria-label="Serviço realizado" rows="2">${esc(c.servico_realizado||'')}</textarea></td>
+      <td><textarea data-field="observacao" aria-label="Observações" rows="2">${esc(c.observacao||'')}</textarea></td>
       <td><select data-field="status" aria-label="Status">${statusOptions.map(s=>`<option ${c.status===s?'selected':''}>${s}</option>`).join('')}</select></td>
       <td><div class="actions"><button class="save" type="button">Salvar</button><button class="delete danger" type="button" aria-label="Excluir chamado">Excluir</button></div></td>
     </tr>`).join('');
@@ -135,7 +137,7 @@
   });
   document.getElementById('addButton').addEventListener('click',async()=>{
     if(!client){notify('O banco online ainda não foi configurado.');return;}
-    const {data,error}=await client.from('chamados').insert({cliente_id:'',cliente_nome:'',telefone:'',endereco:'',descricao:'',status:'Pendente'}).select().single();
+    const {data,error}=await client.from('chamados').insert({cliente_id:'',cliente_nome:'',telefone:'',endereco:'',descricao:'',disponibilidade:'',servico_realizado:'',observacao:'',status:'Pendente'}).select().single();
     if(error){notify('Erro ao criar chamado: '+error.message);return;} calls.unshift(data);render();
   });
   body.addEventListener('click',async e=>{
@@ -167,6 +169,7 @@
         telefone:get('Telefone'),
         endereco:get('Endereço')||get('Endereco'),
         observacao:get('Observação')||get('Observacao'),
+        servico_realizado:'',
         status:'Pendente'
       };
     }).filter(x=>x.cliente_id||x.cliente_nome||x.telefone||x.endereco||x.descricao);
