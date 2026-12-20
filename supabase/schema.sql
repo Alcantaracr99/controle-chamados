@@ -4,8 +4,11 @@ create table if not exists public.chamados (
   cliente_id text not null default '',
   cliente_nome text not null default '',
   telefone text not null default '',
+  disponibilidade text not null default '',
   endereco text not null default '',
   descricao text not null default '',
+  servico_realizado text not null default '',
+  observacao text not null default '',
   status text not null default 'Pendente'
     check (status in ('Pendente','Em andamento','✅','❌','✅❌')),
   created_at timestamptz not null default now(),
@@ -46,3 +49,8 @@ $$;
 --   '0 * * * *',
 --   $$select public.excluir_chamados_antigos();$$
 -- );
+
+-- Compatibilidade com bancos já criados antes da inclusão desses campos.
+alter table public.chamados add column if not exists disponibilidade text not null default '';
+alter table public.chamados add column if not exists servico_realizado text not null default '';
+alter table public.chamados add column if not exists observacao text not null default '';
