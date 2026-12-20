@@ -66,8 +66,8 @@
   <section class="panel">
     <div class="table-wrap">
       <table>
-        <thead><tr><th>ID cliente</th><th>Nome do cliente</th><th>Telefone</th><th>Endereço / detalhes</th><th>Problema / OS</th><th>Serviço realizado</th><th>Observações</th><th>Status</th><th>Ações</th></tr></thead>
-        <tbody id="callsBody"><tr><td colspan="9" class="empty">Carregando chamados…</td></tr></tbody>
+        <thead><tr><th>ID cliente</th><th>Nome do cliente</th><th>Telefone</th><th>Disponibilidade</th><th>Endereço / detalhes</th><th>Problema / OS</th><th>Serviço realizado</th><th>Observações</th><th>Status</th><th>Ações</th></tr></thead>
+        <tbody id="callsBody"><tr><td colspan="10" class="empty">Carregando chamados…</td></tr></tbody>
       </table>
     </div>
   </section>
@@ -121,7 +121,7 @@
       cliente_nome = cliente_nome.replace(/[\s.,;:–—-]+$/, '').trim();
       descricao = descricao.replace(/^[\s.,;:–—-]+/, '').trim();
       const availability = [];
-      for (const pattern of [/\bir\s+de\s+manh[ãa]\b/ig, /\b(?:cliente\s+)?s[oó]\s+vai\s+estar\s+dispon[ií]vel\s+at[eé]\s+[^\s,.;]+/ig]) {
+      for (const pattern of [/\bir\s+de\s+manh[ãa]\b/ig, /\b(?:cliente\s+)?s[oó]\s+vai\s+estar\s+dispon[ií]vel\s+at[eé]\s+(?:[aà]s?\s*)?\d{1,2}(?::\d{2})?\s*h?\b/ig, /\b(?:dispon[ií]vel\s+)?at[eé]\s+(?:[aà]s?\s*)?\d{1,2}(?::\d{2})?\s*h?\b/ig]) {
         for (const item of descricao.matchAll(pattern)) availability.push(item[0].trim());
       }
       const extras = phoneMatches.slice(1);
@@ -139,6 +139,40 @@
     }).filter(item => item.cliente_id);
   }
 
+
+  function routePriority(item) {
+    const source = String(item.disponibilidade || '') + ' ' + String(item.descricao || '');
+    const deadline = source.match(/\b(?:at[eé]|dispon[ií]vel\s+at[eé])\s+(?:[aà]s?\s*)?(\d{1,2})(?::(\d{2}))?\s*h?\b/i);
+    if (deadline) return Number(deadline[1]) * 60 + Number(deadline[2] || 0);
+    if (/\bmanh[ãa]\b/i.test(source)) return 720;
+    return 9999;
+  }
+
+  function routeStreet(item) {
+    const raw = String(item.endereco || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+    const street = raw.match(/\bRUA\s*([0-9]{1,2}(?:\s*\/\s*[0-9]{1,2})?|PRINCIPAL)\b/i);
+    if (street) return 'RUA ' + street[1].replace(/\s+/g, '').replace('/', '/');
+    if (raw.includes('CANA DO REINO')) return 'CANA DO REINO';
+    return 'RUA NÃO IDENTIFICADA';
+  }
+
+  function sortCallsForRoute(items) {
+    return [...items].sort((a, b) => {
+      const priorityDiff = routePriority(a) - routePriority(b);
+      if (priorityDiff) return priorityDiff;
+      const streetDiff = routeStreet(a).localeCompare(routeStreet(b), 'pt-BR');
+      if (streetDiff) return streetDiff;
+      return Number(a.id || 0) - Number(b.id || 0);
+    });
+  }
+
+  function routeGroupLabel(item) {
+    const priority = routePriority(item);
+    const timeLabel = priority < 720 ? 'Até ' + String(Math.floor(priority / 60)).padStart(2, '0') + 'h' + (priority % 60 ? String(priority % 60).padStart(2, '0') : '') :
+      priority === 720 ? 'Manhã' : 'Sem horário limitado';
+    return timeLabel + ' · ' + routeStreet(item);
+  }
+
   function updateStats() {
     document.getElementById('totalCount').textContent = calls.length;
     document.getElementById('doneCount').textContent = calls.filter(item => item.status === '✅').length;
@@ -154,20 +188,26 @@
       body.innerHTML = '<tr><td colspan="9" class="empty">Nenhum chamado cadastrado.</td></tr>';
       return;
     }
-    body.innerHTML = calls.map(item => {
+    const orderedCalls = sortCallsForRoute(calls);
+    let previousRouteGroup = '';
+    body.innerHTML = orderedCalls.map(item => {
+      const group = routeGroupLabel(item);
+      const groupHeader = group !== previousRouteGroup ? '<tr class="route-group"><td colspan="10" style="background:#edf3f8;color:#29445d;font-weight:700;padding:10px">' + esc(group) + '</td></tr>' : '';
+      previousRouteGroup = group;
       const phoneLink = waUrl(item.telefone);
       const phoneAction = phoneLink === '#' ? '' : '<a href="' + phoneLink + '" target="_blank" rel="noopener" aria-label="Abrir conversa no WhatsApp" title="Abrir conversa no WhatsApp">WhatsApp</a>';
       const locked = currentRole !== 'gerencia' ? ' disabled' : '';
       const deleteButton = isManager ? '<button class="delete danger" type="button">Excluir</button>' : '';
-      return '<tr data-id="' + esc(item.id) + '">' +
+      return groupHeader + '<tr data-id="' + esc(item.id) + '">' +
         '<td><input data-field="cliente_id" aria-label="ID do cliente" value="' + esc(item.cliente_id) + '"' + locked + '></td>' +
         '<td><input data-field="cliente_nome" aria-label="Nome do cliente" value="' + esc(item.cliente_nome) + '"' + locked + '></td>' +
         '<td><div class="phone-field"><input data-field="telefone" aria-label="Telefone" value="' + esc(item.telefone) + '"' + locked + '>' + phoneAction + '</div></td>' +
+        '<td><input data-field="disponibilidade" aria-label="Disponibilidade" value="' + esc(item.disponibilidade || '') + '"' + locked + '></td>' +
         '<td><textarea data-field="endereco" aria-label="Endereço e detalhes" rows="2"' + locked + '>' + esc(item.endereco) + '</textarea></td>' +
         '<td><textarea data-field="descricao" aria-label="Problema ou OS" rows="2"' + locked + '>' + esc(item.descricao) + '</textarea></td>' +
         '<td><textarea data-field="servico_realizado" aria-label="Serviço realizado" rows="2">' + esc(item.servico_realizado || '') + '</textarea></td>' +
         '<td><textarea data-field="observacao" aria-label="Observações" rows="2">' + esc(item.observacao || '') + '</textarea></td>' +
-        '<td><select data-field="status" aria-label="Status">' + statusOptions.map(status => '<option ' + (item.status === status ? 'selected' : '') + '>' + status + '</option>').join('') + '</select></td>' +
+        '<td><select data-field="status" aria-label="Status">' + statusOptions.map(status => '<option ' + (item.status === status ? 'selected' : '') + '>' + esc(status) + '</option>').join('') + '</select></td>' +
         '<td><div class="actions"><button class="save" type="button">Salvar</button>' + deleteButton + '</div></td>' +
       '</tr>';
     }).join('');
@@ -247,15 +287,22 @@
       preview.textContent = 'Não encontrei chamados. Confira se cada bloco começa com “Cliente ID:”.';
       return;
     }
-    preview.innerHTML = '<strong>' + parsedOS.length + ' chamado(s) identificado(s):</strong><div style="display:grid;gap:10px;margin-top:10px">' +
-      parsedOS.map(item => '<div style="border:1px solid #e1e8f0;border-radius:8px;padding:10px">' +
-        '<strong>' + esc(item.cliente_id) + ' — ' + esc(item.cliente_nome) + '</strong>' +
-        '<div><b>Telefone:</b> ' + esc(item.telefone || 'Não identificado') + '</div>' +
-        '<div><b>Endereço:</b> ' + esc(item.endereco || 'Não identificado') + '</div>' +
-        '<div><b>Problema:</b> ' + esc(item.descricao || 'Não identificado') + '</div>' +
-        (item.disponibilidade ? '<div><b>Disponibilidade:</b> ' + esc(item.disponibilidade) + '</div>' : '') +
-        (item.observacao ? '<div><b>Observação:</b> ' + esc(item.observacao) + '</div>' : '') +
-        '</div>').join('') + '</div>';
+    const orderedPreview = sortCallsForRoute(parsedOS);
+    let lastPreviewGroup = '';
+    preview.innerHTML = '<strong>' + parsedOS.length + ' chamado(s) identificado(s), organizados por horário e rua:</strong><div style="display:grid;gap:8px;margin-top:10px">' +
+      orderedPreview.map(item => {
+        const group = routeGroupLabel(item);
+        const heading = group !== lastPreviewGroup ? '<div style="margin-top:8px;padding:9px;background:#edf3f8;border-radius:7px;font-weight:700">' + esc(group) + '</div>' : '';
+        lastPreviewGroup = group;
+        return heading + '<div style="border:1px solid #e1e8f0;border-radius:8px;padding:10px">' +
+          '<strong>' + esc(item.cliente_id) + ' — ' + esc(item.cliente_nome) + '</strong>' +
+          '<div><b>Telefone:</b> ' + esc(item.telefone || 'Não identificado') + '</div>' +
+          '<div><b>Endereço:</b> ' + esc(item.endereco || 'Não identificado') + '</div>' +
+          '<div><b>Problema:</b> ' + esc(item.descricao || 'Não identificado') + '</div>' +
+          (item.disponibilidade ? '<div><b>Disponibilidade:</b> ' + esc(item.disponibilidade) + '</div>' : '') +
+          (item.observacao ? '<div><b>Observação:</b> ' + esc(item.observacao) + '</div>' : '') +
+          '</div>';
+      }).join('') + '</div>';
   });
 
   document.getElementById('confirmImport').addEventListener('click', async () => {
@@ -290,7 +337,7 @@
     if (event.target.classList.contains('save')) {
       const payload = {};
       const allowedFields = currentRole === 'gerencia'
-        ? ['cliente_id','cliente_nome','telefone','endereco','descricao','servico_realizado','observacao','status']
+        ? ['cliente_id','cliente_nome','telefone','disponibilidade','endereco','descricao','servico_realizado','observacao','status']
         : ['servico_realizado','observacao','status'];
       row.querySelectorAll('[data-field]').forEach(element => {
         if (allowedFields.includes(element.dataset.field)) payload[element.dataset.field] = element.value;
