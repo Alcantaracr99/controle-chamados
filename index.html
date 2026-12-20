@@ -109,7 +109,7 @@
       const phonePattern = /(?:\+?55[\s.-]?)?(?:\(?\d{2}\)?[\s.-]?)?(?:9\d{4}|\d{4})[\s.-]?\d{4}/g;
       const phoneMatches = [...block.matchAll(phonePattern)].map(item => item[0].trim());
       block = block.replace(phonePattern, ' ').replace(/\btelefone\b/gi, ' ').replace(/\s+/g, ' ').trim();
-      const issuePattern = /\b(?:cliente\s+(?:os|off|offline|los|loss|reclam\w*|relat\w*|informa\w*)|off(?:line)?\b|los\b|loss\b|oscilando\b|reclam\w*\b|relat\w*\b|fio\s+(?:baixo|ca[ií]do)|ir\s+de\s+manh[ãa]|lentid[aã]o|lento\b|verificar\b|ligar\s+normal\b)\b/i;
+      const issuePattern = /\b(?:cliente\s+(?:oscilando|offline|os|off|los|loss|reclam\w*|relat\w*|informa\w*)|off(?:line)?\b|los\b|loss\b|oscilando\b|reclam\w*\b|relat\w*\b|fio\s+(?:baixo|ca[ií]do)|ir\s+de\s+manh[ãa]|lentid[aã]o|lento\b|verificar\b|ligar\s+normal\b)\b/i;
       const issueMatch = issuePattern.exec(block);
       let cliente_nome = issueMatch ? block.slice(0, issueMatch.index) : block;
       let descricao = issueMatch ? block.slice(issueMatch.index) : '';
