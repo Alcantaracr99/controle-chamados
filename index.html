@@ -17,11 +17,12 @@
     button:hover,button:focus-visible,button:active{background:#1769aa;color:white;border-color:#1769aa;outline:none}
     button.secondary{color:#20364b}button.secondary:hover,button.secondary:focus-visible,button.secondary:active{background:#e8eef5;color:#20364b;border-color:#d6dee8}
     button.danger{color:#b42318}button.danger:hover,button.danger:focus-visible,button.danger:active{background:#b42318;color:white;border-color:#b42318}
-    .table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:850px}th,td{padding:11px 9px;border-bottom:1px solid #e8edf3;text-align:left;vertical-align:middle}
+    button:disabled{opacity:.45;cursor:not-allowed}
+    .table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:1050px}th,td{padding:11px 9px;border-bottom:1px solid #e8edf3;text-align:left;vertical-align:middle}
     th{font-size:.8rem;color:#607187;background:#f8fafc}td input,td select,td textarea{width:100%;min-width:90px;border:1px solid #d6dee8;border-radius:6px;padding:8px;font:inherit;background:white}
     td textarea{min-width:160px;resize:vertical}td .actions{display:flex;gap:6px}
     .empty{text-align:center;color:#68788b;padding:30px}.notice{padding:12px 14px;border-radius:8px;margin:0 0 16px;background:#fff7e6;color:#815400;border:1px solid #f4dfad}
-    .notice.ok{background:#eaf7ef;color:#17643a;border-color:#b8e2c7}.hidden{display:none!important}
+    .notice.ok{background:#eaf7ef;color:#17643a;border-color:#b8e2c7}
     @media(max-width:620px){main{margin:16px auto}.stats{gap:8px}.stat{padding:12px}.stat strong{font-size:1.25rem}.stat span{font-size:.75rem}header{padding:18px}}
   </style>
 </head>
@@ -34,7 +35,6 @@
     <div class="stat"><span>Concluídos (✅)</span><strong id="doneCount">0</strong></div>
     <div class="stat"><span>Pendentes / em atendimento</span><strong id="pendingCount">0</strong></div>
   </section>
-
   <section class="panel" style="margin-bottom:18px">
     <h2 style="margin:0 0 8px;font-size:1.05rem">Importar lista de OS do dia</h2>
     <p style="margin:0 0 10px;color:#64748b;font-size:.9rem">Cole abaixo a mensagem completa. Separe cada chamado pelo campo “Cliente ID”. Confira a prévia antes de importar.</p>
@@ -45,10 +45,7 @@
     </div>
     <div id="importPreview" style="margin-top:12px"></div>
   </section>
-  <div class="toolbar">
-    <strong>Chamados cadastrados</strong>
-    <button id="addButton" type="button">+ Novo chamado</button>
-  </div>
+  <div class="toolbar"><strong>Chamados cadastrados</strong><button id="addButton" type="button">+ Novo chamado</button></div>
   <section class="panel">
     <div class="table-wrap">
       <table>
@@ -68,161 +65,168 @@
     !config.supabaseUrl.includes('COLOQUE_') && !config.supabaseAnonKey.includes('COLOQUE_'));
   const notice = document.getElementById('connectionNotice');
   const body = document.getElementById('callsBody');
-  let client = null, calls = [];
+  let client = null;
+  let calls = [];
+  let parsedOS = [];
+  let realtimeChannel = null;
 
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const statusOptions = ['Pendente','Em andamento','✅','❌','✅❌'];
-  function waUrl(phone){
-    const digits=String(phone||'').replace(/\\D/g,'');
-    if(!digits)return '#';
-    const full=digits.startsWith('55')?digits:(digits.length===10||digits.length===11?'55'+digits:digits);
-    return 'https://wa.me/'+full;
-  }
-  function parseOS(text){
-    const blocks=String(text||'').split(/(?=Cliente\\s*ID\\s*:)/i).map(x=>x.trim()).filter(x=>/Cliente\\s*ID\\s*:/i.test(x));
-    return blocks.map(block=>{
-      const lines=block.split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);
-      const first=lines.find(x=>/Cliente\\s*ID\\s*:/i.test(x))||'';
-      const idMatch=first.match(/Cliente\\s*ID\\s*:\\s*([^–—-]+?)(?:\\s*[–—-]\\s*(.*))?$/i);
-      const nextName=lines[lines.indexOf(first)+1]||'';
-      const get=(label)=>{const re=new RegExp('^'+label+'\\s*:\\s*(.*)
-  function updateStats(){
-    document.getElementById('totalCount').textContent = calls.length;
-    document.getElementById('doneCount').textContent = calls.filter(c => c.status === '✅').length;
-    document.getElementById('pendingCount').textContent = calls.filter(c => c.status !== '✅').length;
-  }
-  function render(){
-    updateStats();
-    if(!calls.length){body.innerHTML='<tr><td colspan="7" class="empty">Nenhum chamado cadastrado.</td></tr>';return;}
-    body.innerHTML = calls.map(c => `<tr data-id="${esc(c.id)}">
-      <td><input data-field="cliente_id" aria-label="ID do cliente" value="${esc(c.cliente_id)}"></td>
-      <td><input data-field="cliente_nome" aria-label="Nome do cliente" value="${esc(c.cliente_nome)}"></td>
-      <td><a href="${waUrl(c.telefone)}" target="_blank" rel="noopener" aria-label="Abrir conversa no WhatsApp">${esc(c.telefone || 'Sem telefone')}</a><input data-field="telefone" aria-label="Telefone" value="${esc(c.telefone)}"></td>
-      <td><textarea data-field="endereco" aria-label="Endereço e detalhes" rows="2">${esc(c.endereco)}</textarea></td>
-      <td><textarea data-field="descricao" aria-label="Problema ou OS" rows="2">${esc(c.descricao)}</textarea></td>
-      <td><textarea data-field="servico_realizado" aria-label="Serviço realizado" rows="2">${esc(c.servico_realizado||'')}</textarea></td>
-      <td><textarea data-field="observacao" aria-label="Observações" rows="2">${esc(c.observacao||'')}</textarea></td>
-      <td><select data-field="status" aria-label="Status">${statusOptions.map(s=>`<option ${c.status===s?'selected':''}>${s}</option>`).join('')}</select></td>
-      <td><div class="actions"><button class="save" type="button">Salvar</button><button class="delete danger" type="button" aria-label="Excluir chamado">Excluir</button></div></td>
-    </tr>`).join('');
-  }
-  function notify(message, ok=false){notice.textContent=message;notice.className='notice'+(ok?' ok':'');}
-  async function load(){
-    if(!ready || !window.supabase){notify('Configure o Supabase para ativar o salvamento e o compartilhamento online.');calls=[];render();return;}
-    client = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey);
-    const {data,error}=await client.from('chamados').select('*').order('created_at',{ascending:false});
-    if(error){notify('Não foi possível carregar: '+error.message);return;}
-    calls=data||[];render();notify('Conectado ao banco online. As alterações salvas ficam disponíveis para a equipe.',true);
-    client.channel('chamados-live').on('postgres_changes',{event:'*',schema:'public',table:'chamados'},load).subscribe();
+
+  function waUrl(phone) {
+    const digits = String(phone || '').replace(/\D/g, '');
+    if (!digits) return '#';
+    const full = digits.startsWith('55') ? digits : (digits.length === 10 || digits.length === 11 ? '55' + digits : digits);
+    return 'https://wa.me/' + full;
   }
 
-  let parsedOS=[];
-  document.getElementById('previewImport').addEventListener('click',()=>{
-    parsedOS=parseOS(document.getElementById('osInput').value);
-    const preview=document.getElementById('importPreview');
-    document.getElementById('confirmImport').disabled=!parsedOS.length;
-    if(!parsedOS.length){preview.textContent='Não encontrei chamados. Confira se cada bloco começa com “Cliente ID:”.';return;}
-    preview.innerHTML='<strong>'+parsedOS.length+' chamado(s) identificado(s):</strong><ol>'+parsedOS.map(c=>'<li>'+esc(c.cliente_id)+' — '+esc(c.cliente_nome||'Nome não identificado')+' | '+esc(c.telefone||'Sem telefone')+'</li>').join('')+'</ol>';
-  });
-  document.getElementById('confirmImport').addEventListener('click',async()=>{
-    if(!client){notify('O banco online ainda não está liberado.');return;}
-    if(!parsedOS.length)return;
-    const {data,error}=await client.from('chamados').insert(parsedOS).select();
-    if(error){notify('Erro ao importar: '+error.message);return;}
-    calls=[...(data||[]),...calls];render();
-    document.getElementById('osInput').value='';
-    document.getElementById('importPreview').textContent='';
-    document.getElementById('confirmImport').disabled=true;parsedOS=[];
-    notify((data||[]).length+' chamado(s) importado(s).',true);
-  });
-  document.getElementById('addButton').addEventListener('click',async()=>{
-    if(!client){notify('O banco online ainda não foi configurado.');return;}
-    const {data,error}=await client.from('chamados').insert({cliente_id:'',cliente_nome:'',telefone:'',endereco:'',descricao:'',disponibilidade:'',servico_realizado:'',observacao:'',status:'Pendente'}).select().single();
-    if(error){notify('Erro ao criar chamado: '+error.message);return;} calls.unshift(data);render();
-  });
-  body.addEventListener('click',async e=>{
-    const row=e.target.closest('tr[data-id]');if(!row||!client)return;
-    const id=row.dataset.id;
-    if(e.target.classList.contains('save')){
-      const payload={};row.querySelectorAll('[data-field]').forEach(el=>payload[el.dataset.field]=el.value);
-      const {data,error}=await client.from('chamados').update(payload).eq('id',id).select().single();
-      if(error){notify('Erro ao salvar: '+error.message);return;}
-      calls=calls.map(c=>String(c.id)===String(id)?data:c);render();notify('Alterações salvas.',true);
-    }
-    if(e.target.classList.contains('delete')){
-      if(!confirm('Excluir este chamado?'))return;
-      const {error}=await client.from('chamados').delete().eq('id',id);
-      if(error){notify('Erro ao excluir: '+error.message);return;}
-      calls=calls.filter(c=>String(c.id)!==String(id));render();notify('Chamado excluído.',true);
-    }
-  });
-  load();
-})();
-</script>
-</body>
-</html>,'i');const line=lines.find(x=>re.test(x));return line?line.match(re)[1].trim():'';};
-      return {
-        cliente_id:(idMatch?.[1]||'').trim(),
-        cliente_nome:(idMatch?.[2]||'').trim() || (nextName && !/:/.test(nextName)?nextName:''),
-        descricao:get('Serviço')||get('Problema'),
-        disponibilidade:get('Disponibilidade'),
-        telefone:get('Telefone'),
-        endereco:get('Endereço')||get('Endereco'),
-        observacao:get('Observação')||get('Observacao'),
-        servico_realizado:'',
-        status:'Pendente'
+  function parseOS(rawText) {
+    const blocks = String(rawText || '').split(/(?=Cliente\s*ID\s*:)/i)
+      .map(part => part.trim()).filter(part => /Cliente\s*ID\s*:/i.test(part));
+
+    return blocks.map(block => {
+      const lines = block.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+      const first = lines.find(line => /Cliente\s*ID\s*:/i.test(line)) || '';
+      const idMatch = first.match(/Cliente\s*ID\s*:\s*(\d+)\s*(?:[–—-]\s*(.*))?$/i);
+      const nextName = lines[lines.indexOf(first) + 1] || '';
+      const get = label => {
+        const re = new RegExp('^' + label + '\\s*:\\s*(.*)$', 'i');
+        const line = lines.find(item => re.test(item));
+        return line ? line.match(re)[1].trim() : '';
       };
-    }).filter(x=>x.cliente_id||x.cliente_nome||x.telefone||x.endereco||x.descricao);
+      return {
+        cliente_id: idMatch ? idMatch[1].trim() : '',
+        cliente_nome: (idMatch && idMatch[2] ? idMatch[2].trim() : '') || (nextName && !/:/.test(nextName) ? nextName : ''),
+        telefone: get('Telefone'),
+        endereco: get('Endereço') || get('Endereco'),
+        descricao: get('Problema') || get('Serviço'),
+        disponibilidade: get('Disponibilidade'),
+        servico_realizado: '',
+        observacao: get('Observação') || get('Observacao'),
+        status: 'Pendente'
+      };
+    }).filter(item => item.cliente_id || item.cliente_nome || item.telefone || item.endereco || item.descricao);
   }
 
-  function updateStats(){
+  function updateStats() {
     document.getElementById('totalCount').textContent = calls.length;
-    document.getElementById('doneCount').textContent = calls.filter(c => c.status === '✅').length;
-    document.getElementById('pendingCount').textContent = calls.filter(c => c.status !== '✅').length;
+    document.getElementById('doneCount').textContent = calls.filter(item => item.status === '✅').length;
+    document.getElementById('pendingCount').textContent = calls.filter(item => item.status !== '✅').length;
   }
-  function render(){
+
+  function render() {
     updateStats();
-    if(!calls.length){body.innerHTML='<tr><td colspan="7" class="empty">Nenhum chamado cadastrado.</td></tr>';return;}
-    body.innerHTML = calls.map(c => `<tr data-id="${esc(c.id)}">
-      <td><input data-field="cliente_id" aria-label="ID do cliente" value="${esc(c.cliente_id)}"></td>
-      <td><input data-field="cliente_nome" aria-label="Nome do cliente" value="${esc(c.cliente_nome)}"></td>
-      <td><a href="${waUrl(c.telefone)}" target="_blank" rel="noopener" aria-label="Abrir conversa no WhatsApp">${esc(c.telefone || 'Sem telefone')}</a><input data-field="telefone" aria-label="Telefone" value="${esc(c.telefone)}"></td>
-      <td><textarea data-field="endereco" aria-label="Endereço e detalhes" rows="2">${esc(c.endereco)}</textarea></td>
-      <td><textarea data-field="descricao" aria-label="Descrição do serviço" rows="2">${esc(c.descricao)}</textarea></td>
-      <td><select data-field="status" aria-label="Status">${statusOptions.map(s=>`<option ${c.status===s?'selected':''}>${s}</option>`).join('')}</select></td>
-      <td><div class="actions"><button class="save" type="button">Salvar</button><button class="delete danger" type="button" aria-label="Excluir chamado">Excluir</button></div></td>
-    </tr>`).join('');
+    if (!calls.length) {
+      body.innerHTML = '<tr><td colspan="9" class="empty">Nenhum chamado cadastrado.</td></tr>';
+      return;
+    }
+    body.innerHTML = calls.map(item => {
+      const phoneLink = waUrl(item.telefone);
+      const phone = phoneLink === '#' ? esc(item.telefone || 'Sem telefone') : '<a href="' + phoneLink + '" target="_blank" rel="noopener">' + esc(item.telefone) + '</a>';
+      return '<tr data-id="' + esc(item.id) + '">' +
+        '<td><input data-field="cliente_id" aria-label="ID do cliente" value="' + esc(item.cliente_id) + '"></td>' +
+        '<td><input data-field="cliente_nome" aria-label="Nome do cliente" value="' + esc(item.cliente_nome) + '"></td>' +
+        '<td>' + phone + '<input data-field="telefone" aria-label="Telefone" value="' + esc(item.telefone) + '"></td>' +
+        '<td><textarea data-field="endereco" aria-label="Endereço e detalhes" rows="2">' + esc(item.endereco) + '</textarea></td>' +
+        '<td><textarea data-field="descricao" aria-label="Problema ou OS" rows="2">' + esc(item.descricao) + '</textarea></td>' +
+        '<td><textarea data-field="servico_realizado" aria-label="Serviço realizado" rows="2">' + esc(item.servico_realizado || '') + '</textarea></td>' +
+        '<td><textarea data-field="observacao" aria-label="Observações" rows="2">' + esc(item.observacao || '') + '</textarea></td>' +
+        '<td><select data-field="status" aria-label="Status">' + statusOptions.map(status => '<option ' + (item.status === status ? 'selected' : '') + '>' + status + '</option>').join('') + '</select></td>' +
+        '<td><div class="actions"><button class="save" type="button">Salvar</button><button class="delete danger" type="button">Excluir</button></div></td>' +
+      '</tr>';
+    }).join('');
   }
-  function notify(message, ok=false){notice.textContent=message;notice.className='notice'+(ok?' ok':'');}
-  async function load(){
-    if(!ready || !window.supabase){notify('Configure o Supabase para ativar o salvamento e o compartilhamento online.');calls=[];render();return;}
+
+  function notify(message, ok) {
+    notice.textContent = message;
+    notice.className = 'notice' + (ok ? ' ok' : '');
+  }
+
+  async function load() {
+    if (!ready || !window.supabase) {
+      client = null;
+      calls = [];
+      render();
+      notify('Configure o Supabase para ativar o salvamento e o compartilhamento online.', false);
+      return;
+    }
     client = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey);
-    const {data,error}=await client.from('chamados').select('*').order('created_at',{ascending:false});
-    if(error){notify('Não foi possível carregar: '+error.message);return;}
-    calls=data||[];render();notify('Conectado ao banco online. As alterações salvas ficam disponíveis para a equipe.',true);
-    client.channel('chamados-live').on('postgres_changes',{event:'*',schema:'public',table:'chamados'},load).subscribe();
+    const result = await client.from('chamados').select('*').order('created_at', { ascending: false });
+    if (result.error) {
+      notify('Não foi possível carregar: ' + result.error.message, false);
+      return;
+    }
+    calls = result.data || [];
+    render();
+    notify('Conectado ao banco online.', true);
+    if (!realtimeChannel) {
+      realtimeChannel = client.channel('chamados-live')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'chamados' }, () => load())
+        .subscribe();
+    }
   }
-  document.getElementById('addButton').addEventListener('click',async()=>{
-    if(!client){notify('O banco online ainda não foi configurado.');return;}
-    const {data,error}=await client.from('chamados').insert({cliente_id:'',cliente_nome:'',telefone:'',endereco:'',descricao:'',status:'Pendente'}).select().single();
-    if(error){notify('Erro ao criar chamado: '+error.message);return;} calls.unshift(data);render();
-  });
-  body.addEventListener('click',async e=>{
-    const row=e.target.closest('tr[data-id]');if(!row||!client)return;
-    const id=row.dataset.id;
-    if(e.target.classList.contains('save')){
-      const payload={};row.querySelectorAll('[data-field]').forEach(el=>payload[el.dataset.field]=el.value);
-      const {data,error}=await client.from('chamados').update(payload).eq('id',id).select().single();
-      if(error){notify('Erro ao salvar: '+error.message);return;}
-      calls=calls.map(c=>String(c.id)===String(id)?data:c);render();notify('Alterações salvas.',true);
+
+  document.getElementById('previewImport').addEventListener('click', () => {
+    parsedOS = parseOS(document.getElementById('osInput').value);
+    const preview = document.getElementById('importPreview');
+    document.getElementById('confirmImport').disabled = parsedOS.length === 0;
+    if (!parsedOS.length) {
+      preview.textContent = 'Não encontrei chamados. Confira se cada bloco começa com “Cliente ID:”.';
+      return;
     }
-    if(e.target.classList.contains('delete')){
-      if(!confirm('Excluir este chamado?'))return;
-      const {error}=await client.from('chamados').delete().eq('id',id);
-      if(error){notify('Erro ao excluir: '+error.message);return;}
-      calls=calls.filter(c=>String(c.id)!==String(id));render();notify('Chamado excluído.',true);
+    preview.innerHTML = '<strong>' + parsedOS.length + ' chamado(s) identificado(s):</strong><ol>' +
+      parsedOS.map(item => '<li>' + esc(item.cliente_id) + ' — ' + esc(item.cliente_nome || 'Nome não identificado') + ' | ' + esc(item.telefone || 'Sem telefone') + '</li>').join('') +
+      '</ol>';
+  });
+
+  document.getElementById('confirmImport').addEventListener('click', async () => {
+    if (!client) { notify('O banco online ainda não está liberado.', false); return; }
+    if (!parsedOS.length) return;
+    const result = await client.from('chamados').insert(parsedOS).select();
+    if (result.error) { notify('Erro ao importar: ' + result.error.message, false); return; }
+    calls = (result.data || []).concat(calls);
+    render();
+    document.getElementById('osInput').value = '';
+    document.getElementById('importPreview').textContent = '';
+    document.getElementById('confirmImport').disabled = true;
+    parsedOS = [];
+    notify((result.data || []).length + ' chamado(s) importado(s).', true);
+  });
+
+  document.getElementById('addButton').addEventListener('click', async () => {
+    if (!client) { notify('O banco online ainda não foi configurado.', false); return; }
+    const result = await client.from('chamados').insert({
+      cliente_id: '', cliente_nome: '', telefone: '', endereco: '', descricao: '',
+      disponibilidade: '', servico_realizado: '', observacao: '', status: 'Pendente'
+    }).select().single();
+    if (result.error) { notify('Erro ao criar chamado: ' + result.error.message, false); return; }
+    calls.unshift(result.data);
+    render();
+  });
+
+  body.addEventListener('click', async event => {
+    const row = event.target.closest('tr[data-id]');
+    if (!row || !client) return;
+    const id = row.dataset.id;
+    if (event.target.classList.contains('save')) {
+      const payload = {};
+      row.querySelectorAll('[data-field]').forEach(element => { payload[element.dataset.field] = element.value; });
+      const result = await client.from('chamados').update(payload).eq('id', id).select().single();
+      if (result.error) { notify('Erro ao salvar: ' + result.error.message, false); return; }
+      calls = calls.map(item => String(item.id) === String(id) ? result.data : item);
+      render();
+      notify('Alterações salvas.', true);
+    }
+    if (event.target.classList.contains('delete')) {
+      if (!confirm('Excluir este chamado?')) return;
+      const result = await client.from('chamados').delete().eq('id', id);
+      if (result.error) { notify('Erro ao excluir: ' + result.error.message, false); return; }
+      calls = calls.filter(item => String(item.id) !== String(id));
+      render();
+      notify('Chamado excluído.', true);
     }
   });
+
   load();
 })();
 </script>
