@@ -30,12 +30,24 @@
 <header><h1>Controle de Chamados</h1><p>Visualize, atualize e acompanhe os chamados da equipe.</p></header>
 <main>
   <div id="connectionNotice" class="notice">Configure o Supabase para ativar o salvamento e o compartilhamento online.</div>
+  <section id="loginPanel" class="panel" style="max-width:440px;margin:24px auto">
+    <h2 style="margin-top:0">Entrar no sistema</h2>
+    <form id="loginForm">
+      <label for="loginEmail">E-mail</label>
+      <input id="loginEmail" type="email" autocomplete="username" required style="display:block;width:100%;padding:11px;margin:6px 0 14px;border:1px solid #d6dee8;border-radius:7px">
+      <label for="loginPassword">Senha</label>
+      <input id="loginPassword" type="password" autocomplete="current-password" required style="display:block;width:100%;padding:11px;margin:6px 0 14px;border:1px solid #d6dee8;border-radius:7px">
+      <button id="loginButton" type="submit">Entrar</button>
+    </form>
+  </section>
+  <div id="appContent" hidden>
+  <div class="toolbar" style="justify-content:flex-end"><span id="userInfo" style="color:#64748b"></span><button id="logoutButton" class="secondary" type="button">Sair</button></div>
   <section class="stats" aria-label="Resumo dos chamados">
     <div class="stat"><span>Total de chamados</span><strong id="totalCount">0</strong></div>
     <div class="stat"><span>Concluídos (✅)</span><strong id="doneCount">0</strong></div>
     <div class="stat"><span>Pendentes / em atendimento</span><strong id="pendingCount">0</strong></div>
   </section>
-  <section class="panel" style="margin-bottom:18px">
+  <section id="importPanel" class="panel" style="margin-bottom:18px">
     <h2 style="margin:0 0 8px;font-size:1.05rem">Importar lista de OS do dia</h2>
     <p style="margin:0 0 10px;color:#64748b;font-size:.9rem">Cole abaixo a mensagem completa. Separe cada chamado pelo campo “Cliente ID”. Confira a prévia antes de importar.</p>
     <textarea id="osInput" rows="8" style="width:100%;border:1px solid #d6dee8;border-radius:8px;padding:10px;font:inherit" placeholder="Cliente ID: 2851 – NOME DO CLIENTE&#10;Serviço: ...&#10;Disponibilidade: ...&#10;Telefone: ...&#10;Endereço: ...&#10;Observação: ..."></textarea>
@@ -54,7 +66,8 @@
       </table>
     </div>
   </section>
-  <p style="color:#718096;font-size:.82rem;margin:12px 2px">As alterações só serão compartilhadas entre dispositivos depois da configuração do banco online.</p>
+  <p style="color:#718096;font-size:.82rem;margin:12px 2px">As alterações salvas ficam disponíveis para os usuários autorizados.</p>
+  </div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="./config.js"></script>
@@ -69,6 +82,8 @@
   let calls = [];
   let parsedOS = [];
   let realtimeChannel = null;
+  let currentRole = null;
+  let currentEmail = null;
 
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const statusOptions = ['Pendente','Em andamento','✅','❌','✅❌'];
@@ -116,6 +131,9 @@
 
   function render() {
     updateStats();
+    const isManager = currentRole === 'gerencia';
+    document.getElementById('importPanel')?.toggleAttribute('hidden', !isManager);
+    document.getElementById('addButton').hidden = !isManager;
     if (!calls.length) {
       body.innerHTML = '<tr><td colspan="9" class="empty">Nenhum chamado cadastrado.</td></tr>';
       return;
@@ -123,16 +141,18 @@
     body.innerHTML = calls.map(item => {
       const phoneLink = waUrl(item.telefone);
       const phone = phoneLink === '#' ? esc(item.telefone || 'Sem telefone') : '<a href="' + phoneLink + '" target="_blank" rel="noopener">' + esc(item.telefone) + '</a>';
+      const locked = currentRole !== 'gerencia' ? ' disabled' : '';
+      const deleteButton = isManager ? '<button class="delete danger" type="button">Excluir</button>' : '';
       return '<tr data-id="' + esc(item.id) + '">' +
-        '<td><input data-field="cliente_id" aria-label="ID do cliente" value="' + esc(item.cliente_id) + '"></td>' +
-        '<td><input data-field="cliente_nome" aria-label="Nome do cliente" value="' + esc(item.cliente_nome) + '"></td>' +
-        '<td>' + phone + '<input data-field="telefone" aria-label="Telefone" value="' + esc(item.telefone) + '"></td>' +
-        '<td><textarea data-field="endereco" aria-label="Endereço e detalhes" rows="2">' + esc(item.endereco) + '</textarea></td>' +
-        '<td><textarea data-field="descricao" aria-label="Problema ou OS" rows="2">' + esc(item.descricao) + '</textarea></td>' +
+        '<td><input data-field="cliente_id" aria-label="ID do cliente" value="' + esc(item.cliente_id) + '"' + locked + '></td>' +
+        '<td><input data-field="cliente_nome" aria-label="Nome do cliente" value="' + esc(item.cliente_nome) + '"' + locked + '></td>' +
+        '<td>' + phone + '<input data-field="telefone" aria-label="Telefone" value="' + esc(item.telefone) + '"' + locked + '></td>' +
+        '<td><textarea data-field="endereco" aria-label="Endereço e detalhes" rows="2"' + locked + '>' + esc(item.endereco) + '</textarea></td>' +
+        '<td><textarea data-field="descricao" aria-label="Problema ou OS" rows="2"' + locked + '>' + esc(item.descricao) + '</textarea></td>' +
         '<td><textarea data-field="servico_realizado" aria-label="Serviço realizado" rows="2">' + esc(item.servico_realizado || '') + '</textarea></td>' +
         '<td><textarea data-field="observacao" aria-label="Observações" rows="2">' + esc(item.observacao || '') + '</textarea></td>' +
         '<td><select data-field="status" aria-label="Status">' + statusOptions.map(status => '<option ' + (item.status === status ? 'selected' : '') + '>' + status + '</option>').join('') + '</select></td>' +
-        '<td><div class="actions"><button class="save" type="button">Salvar</button><button class="delete danger" type="button">Excluir</button></div></td>' +
+        '<td><div class="actions"><button class="save" type="button">Salvar</button>' + deleteButton + '</div></td>' +
       '</tr>';
     }).join('');
   }
@@ -144,27 +164,64 @@
 
   async function load() {
     if (!ready || !window.supabase) {
-      client = null;
-      calls = [];
-      render();
-      notify('Configure o Supabase para ativar o salvamento e o compartilhamento online.', false);
+      notify('A configuração do Supabase não foi encontrada.', false);
       return;
     }
-    client = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey);
+    if (!client) client = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey);
+    const sessionResult = await client.auth.getSession();
+    if (sessionResult.error) { notify('Erro ao verificar sessão: ' + sessionResult.error.message, false); return; }
+    if (!sessionResult.data.session) {
+      currentRole = null;
+      currentEmail = null;
+      document.getElementById('loginPanel').hidden = false;
+      document.getElementById('appContent').hidden = true;
+      notify('Entre com seu e-mail e senha para acessar os chamados.', false);
+      return;
+    }
+    currentEmail = sessionResult.data.session.user.email || '';
+    const profileResult = await client.from('perfis').select('perfil').eq('user_id', sessionResult.data.session.user.id).single();
+    if (profileResult.error || !profileResult.data) {
+      await client.auth.signOut();
+      notify('Esta conta não possui um perfil autorizado. Peça à gerência para verificar o cadastro.', false);
+      return;
+    }
+    currentRole = profileResult.data.perfil;
+    document.getElementById('loginPanel').hidden = true;
+    document.getElementById('appContent').hidden = false;
+    document.getElementById('userInfo').textContent = currentEmail + ' — ' + (currentRole === 'gerencia' ? 'Gerência' : 'Técnico');
     const result = await client.from('chamados').select('*').order('created_at', { ascending: false });
-    if (result.error) {
-      notify('Não foi possível carregar: ' + result.error.message, false);
-      return;
-    }
+    if (result.error) { notify('Não foi possível carregar: ' + result.error.message, false); return; }
     calls = result.data || [];
     render();
-    notify('Conectado ao banco online.', true);
+    notify('Conectado ao banco online como ' + (currentRole === 'gerencia' ? 'gerência.' : 'técnico.'), true);
     if (!realtimeChannel) {
       realtimeChannel = client.channel('chamados-live')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'chamados' }, () => load())
         .subscribe();
     }
   }
+
+  document.getElementById('loginForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = document.getElementById('loginButton');
+    button.disabled = true;
+    const result = await client.auth.signInWithPassword({
+      email: document.getElementById('loginEmail').value.trim(),
+      password: document.getElementById('loginPassword').value
+    });
+    button.disabled = false;
+    if (result.error) { notify('Não foi possível entrar: ' + result.error.message, false); return; }
+    document.getElementById('loginPassword').value = '';
+    await load();
+  });
+
+  document.getElementById('logoutButton').addEventListener('click', async () => {
+    const result = await client.auth.signOut();
+    if (result.error) { notify('Erro ao sair: ' + result.error.message, false); return; }
+    calls = [];
+    render();
+    await load();
+  });
 
   document.getElementById('previewImport').addEventListener('click', () => {
     parsedOS = parseOS(document.getElementById('osInput').value);
@@ -180,7 +237,7 @@
   });
 
   document.getElementById('confirmImport').addEventListener('click', async () => {
-    if (!client) { notify('O banco online ainda não está liberado.', false); return; }
+    if (!client || currentRole !== 'gerencia') { notify('Somente a gerência pode importar chamados.', false); return; }
     if (!parsedOS.length) return;
     const result = await client.from('chamados').insert(parsedOS).select();
     if (result.error) { notify('Erro ao importar: ' + result.error.message, false); return; }
@@ -194,7 +251,7 @@
   });
 
   document.getElementById('addButton').addEventListener('click', async () => {
-    if (!client) { notify('O banco online ainda não foi configurado.', false); return; }
+    if (!client || currentRole !== 'gerencia') { notify('Somente a gerência pode cadastrar chamados.', false); return; }
     const result = await client.from('chamados').insert({
       cliente_id: '', cliente_nome: '', telefone: '', endereco: '', descricao: '',
       disponibilidade: '', servico_realizado: '', observacao: '', status: 'Pendente'
@@ -210,14 +267,19 @@
     const id = row.dataset.id;
     if (event.target.classList.contains('save')) {
       const payload = {};
-      row.querySelectorAll('[data-field]').forEach(element => { payload[element.dataset.field] = element.value; });
+      const allowedFields = currentRole === 'gerencia'
+        ? ['cliente_id','cliente_nome','telefone','endereco','descricao','servico_realizado','observacao','status']
+        : ['servico_realizado','observacao','status'];
+      row.querySelectorAll('[data-field]').forEach(element => {
+        if (allowedFields.includes(element.dataset.field)) payload[element.dataset.field] = element.value;
+      });
       const result = await client.from('chamados').update(payload).eq('id', id).select().single();
       if (result.error) { notify('Erro ao salvar: ' + result.error.message, false); return; }
       calls = calls.map(item => String(item.id) === String(id) ? result.data : item);
       render();
       notify('Alterações salvas.', true);
     }
-    if (event.target.classList.contains('delete')) {
+    if (event.target.classList.contains('delete') && currentRole === 'gerencia') {
       if (!confirm('Excluir este chamado?')) return;
       const result = await client.from('chamados').delete().eq('id', id);
       if (result.error) { notify('Erro ao excluir: ' + result.error.message, false); return; }
