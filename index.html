@@ -34,6 +34,17 @@
     <div class="stat"><span>Concluídos (✅)</span><strong id="doneCount">0</strong></div>
     <div class="stat"><span>Pendentes / em atendimento</span><strong id="pendingCount">0</strong></div>
   </section>
+
+  <section class="panel" style="margin-bottom:18px">
+    <h2 style="margin:0 0 8px;font-size:1.05rem">Importar lista de OS do dia</h2>
+    <p style="margin:0 0 10px;color:#64748b;font-size:.9rem">Cole abaixo a mensagem completa. Separe cada chamado pelo campo “Cliente ID”. Confira a prévia antes de importar.</p>
+    <textarea id="osInput" rows="8" style="width:100%;border:1px solid #d6dee8;border-radius:8px;padding:10px;font:inherit" placeholder="Cliente ID: 2851 – NOME DO CLIENTE&#10;Serviço: ...&#10;Disponibilidade: ...&#10;Telefone: ...&#10;Endereço: ...&#10;Observação: ..."></textarea>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+      <button id="previewImport" type="button">Analisar lista</button>
+      <button id="confirmImport" class="secondary" type="button" disabled>Importar chamados</button>
+    </div>
+    <div id="importPreview" style="margin-top:12px"></div>
+  </section>
   <div class="toolbar">
     <strong>Chamados cadastrados</strong>
     <button id="addButton" type="button">+ Novo chamado</button>
@@ -61,6 +72,20 @@
 
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const statusOptions = ['Pendente','Em andamento','✅','❌','✅❌'];
+  function waUrl(phone){
+    const digits=String(phone||'').replace(/\\D/g,'');
+    if(!digits)return '#';
+    const full=digits.startsWith('55')?digits:(digits.length===10||digits.length===11?'55'+digits:digits);
+    return 'https://wa.me/'+full;
+  }
+  function parseOS(text){
+    const blocks=String(text||'').split(/(?=Cliente\\s*ID\\s*:)/i).map(x=>x.trim()).filter(x=>/Cliente\\s*ID\\s*:/i.test(x));
+    return blocks.map(block=>{
+      const lines=block.split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);
+      const first=lines.find(x=>/Cliente\\s*ID\\s*:/i.test(x))||'';
+      const idMatch=first.match(/Cliente\\s*ID\\s*:\\s*([^–—-]+?)(?:\\s*[–—-]\\s*(.*))?$/i);
+      const nextName=lines[lines.indexOf(first)+1]||'';
+      const get=(label)=>{const re=new RegExp('^'+label+'\\s*:\\s*(.*)
   function updateStats(){
     document.getElementById('totalCount').textContent = calls.length;
     document.getElementById('doneCount').textContent = calls.filter(c => c.status === '✅').length;
@@ -72,7 +97,93 @@
     body.innerHTML = calls.map(c => `<tr data-id="${esc(c.id)}">
       <td><input data-field="cliente_id" aria-label="ID do cliente" value="${esc(c.cliente_id)}"></td>
       <td><input data-field="cliente_nome" aria-label="Nome do cliente" value="${esc(c.cliente_nome)}"></td>
-      <td><input data-field="telefone" aria-label="Telefone" value="${esc(c.telefone)}"></td>
+      <td><a href="${waUrl(c.telefone)}" target="_blank" rel="noopener" aria-label="Abrir conversa no WhatsApp">${esc(c.telefone || 'Sem telefone')}</a><input data-field="telefone" aria-label="Telefone" value="${esc(c.telefone)}"></td>
+      <td><textarea data-field="endereco" aria-label="Endereço e detalhes" rows="2">${esc(c.endereco)}</textarea></td>
+      <td><textarea data-field="descricao" aria-label="Descrição do serviço" rows="2">${esc(c.descricao)}</textarea></td>
+      <td><select data-field="status" aria-label="Status">${statusOptions.map(s=>`<option ${c.status===s?'selected':''}>${s}</option>`).join('')}</select></td>
+      <td><div class="actions"><button class="save" type="button">Salvar</button><button class="delete danger" type="button" aria-label="Excluir chamado">Excluir</button></div></td>
+    </tr>`).join('');
+  }
+  function notify(message, ok=false){notice.textContent=message;notice.className='notice'+(ok?' ok':'');}
+  async function load(){
+    if(!ready || !window.supabase){notify('Configure o Supabase para ativar o salvamento e o compartilhamento online.');calls=[];render();return;}
+    client = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey);
+    const {data,error}=await client.from('chamados').select('*').order('created_at',{ascending:false});
+    if(error){notify('Não foi possível carregar: '+error.message);return;}
+    calls=data||[];render();notify('Conectado ao banco online. As alterações salvas ficam disponíveis para a equipe.',true);
+    client.channel('chamados-live').on('postgres_changes',{event:'*',schema:'public',table:'chamados'},load).subscribe();
+  }
+
+  let parsedOS=[];
+  document.getElementById('previewImport').addEventListener('click',()=>{
+    parsedOS=parseOS(document.getElementById('osInput').value);
+    const preview=document.getElementById('importPreview');
+    document.getElementById('confirmImport').disabled=!parsedOS.length;
+    if(!parsedOS.length){preview.textContent='Não encontrei chamados. Confira se cada bloco começa com “Cliente ID:”.';return;}
+    preview.innerHTML='<strong>'+parsedOS.length+' chamado(s) identificado(s):</strong><ol>'+parsedOS.map(c=>'<li>'+esc(c.cliente_id)+' — '+esc(c.cliente_nome||'Nome não identificado')+' | '+esc(c.telefone||'Sem telefone')+'</li>').join('')+'</ol>';
+  });
+  document.getElementById('confirmImport').addEventListener('click',async()=>{
+    if(!client){notify('O banco online ainda não está liberado.');return;}
+    if(!parsedOS.length)return;
+    const {data,error}=await client.from('chamados').insert(parsedOS).select();
+    if(error){notify('Erro ao importar: '+error.message);return;}
+    calls=[...(data||[]),...calls];render();
+    document.getElementById('osInput').value='';
+    document.getElementById('importPreview').textContent='';
+    document.getElementById('confirmImport').disabled=true;parsedOS=[];
+    notify((data||[]).length+' chamado(s) importado(s).',true);
+  });
+  document.getElementById('addButton').addEventListener('click',async()=>{
+    if(!client){notify('O banco online ainda não foi configurado.');return;}
+    const {data,error}=await client.from('chamados').insert({cliente_id:'',cliente_nome:'',telefone:'',endereco:'',descricao:'',status:'Pendente'}).select().single();
+    if(error){notify('Erro ao criar chamado: '+error.message);return;} calls.unshift(data);render();
+  });
+  body.addEventListener('click',async e=>{
+    const row=e.target.closest('tr[data-id]');if(!row||!client)return;
+    const id=row.dataset.id;
+    if(e.target.classList.contains('save')){
+      const payload={};row.querySelectorAll('[data-field]').forEach(el=>payload[el.dataset.field]=el.value);
+      const {data,error}=await client.from('chamados').update(payload).eq('id',id).select().single();
+      if(error){notify('Erro ao salvar: '+error.message);return;}
+      calls=calls.map(c=>String(c.id)===String(id)?data:c);render();notify('Alterações salvas.',true);
+    }
+    if(e.target.classList.contains('delete')){
+      if(!confirm('Excluir este chamado?'))return;
+      const {error}=await client.from('chamados').delete().eq('id',id);
+      if(error){notify('Erro ao excluir: '+error.message);return;}
+      calls=calls.filter(c=>String(c.id)!==String(id));render();notify('Chamado excluído.',true);
+    }
+  });
+  load();
+})();
+</script>
+</body>
+</html>,'i');const line=lines.find(x=>re.test(x));return line?line.match(re)[1].trim():'';};
+      return {
+        cliente_id:(idMatch?.[1]||'').trim(),
+        cliente_nome:(idMatch?.[2]||'').trim() || (nextName && !/:/.test(nextName)?nextName:''),
+        descricao:get('Serviço')||get('Problema'),
+        disponibilidade:get('Disponibilidade'),
+        telefone:get('Telefone'),
+        endereco:get('Endereço')||get('Endereco'),
+        observacao:get('Observação')||get('Observacao'),
+        status:'Pendente'
+      };
+    }).filter(x=>x.cliente_id||x.cliente_nome||x.telefone||x.endereco||x.descricao);
+  }
+
+  function updateStats(){
+    document.getElementById('totalCount').textContent = calls.length;
+    document.getElementById('doneCount').textContent = calls.filter(c => c.status === '✅').length;
+    document.getElementById('pendingCount').textContent = calls.filter(c => c.status !== '✅').length;
+  }
+  function render(){
+    updateStats();
+    if(!calls.length){body.innerHTML='<tr><td colspan="7" class="empty">Nenhum chamado cadastrado.</td></tr>';return;}
+    body.innerHTML = calls.map(c => `<tr data-id="${esc(c.id)}">
+      <td><input data-field="cliente_id" aria-label="ID do cliente" value="${esc(c.cliente_id)}"></td>
+      <td><input data-field="cliente_nome" aria-label="Nome do cliente" value="${esc(c.cliente_nome)}"></td>
+      <td><a href="${waUrl(c.telefone)}" target="_blank" rel="noopener" aria-label="Abrir conversa no WhatsApp">${esc(c.telefone || 'Sem telefone')}</a><input data-field="telefone" aria-label="Telefone" value="${esc(c.telefone)}"></td>
       <td><textarea data-field="endereco" aria-label="Endereço e detalhes" rows="2">${esc(c.endereco)}</textarea></td>
       <td><textarea data-field="descricao" aria-label="Descrição do serviço" rows="2">${esc(c.descricao)}</textarea></td>
       <td><select data-field="status" aria-label="Status">${statusOptions.map(s=>`<option ${c.status===s?'selected':''}>${s}</option>`).join('')}</select></td>
