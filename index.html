@@ -62,7 +62,7 @@
     </div>
     <div id="importPreview" style="margin-top:12px"></div>
   </section>
-  <div class="toolbar"><strong>Chamados cadastrados</strong><button id="addButton" type="button">+ Novo chamado</button></div>
+  <div class="toolbar"><strong>Chamados cadastrados</strong><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="deleteAllButton" class="danger" type="button">Excluir todos</button><button id="addButton" type="button">+ Novo chamado</button></div></div>
   <section class="panel">
     <div class="table-wrap">
       <table>
@@ -184,8 +184,9 @@
     const isManager = currentRole === 'gerencia';
     document.getElementById('importPanel')?.toggleAttribute('hidden', !isManager);
     document.getElementById('addButton').hidden = !isManager;
+    document.getElementById('deleteAllButton').hidden = !isManager || calls.length === 0;
     if (!calls.length) {
-      body.innerHTML = '<tr><td colspan="9" class="empty">Nenhum chamado cadastrado.</td></tr>';
+      body.innerHTML = '<tr><td colspan="10" class="empty">Nenhum chamado cadastrado.</td></tr>';
       return;
     }
     const orderedCalls = sortCallsForRoute(calls);
@@ -317,6 +318,22 @@
     document.getElementById('confirmImport').disabled = true;
     parsedOS = [];
     notify((result.data || []).length + ' chamado(s) importado(s).', true);
+  });
+
+  document.getElementById('deleteAllButton').addEventListener('click', async () => {
+    if (!client || currentRole !== 'gerencia') { notify('Somente a gerência pode excluir todos os chamados.', false); return; }
+    if (!calls.length) { notify('Não há chamados para excluir.', false); return; }
+    if (!confirm('ATENÇÃO: isso excluirá TODOS os ' + calls.length + ' chamados cadastrados. Essa ação não pode ser desfeita. Deseja continuar?')) return;
+    if (prompt('Para confirmar a exclusão definitiva, digite EXCLUIR TODOS:') !== 'EXCLUIR TODOS') {
+      notify('Exclusão cancelada.', false);
+      return;
+    }
+    const result = await client.from('chamados').delete().gt('id', 0);
+    if (result.error) { notify('Erro ao excluir chamados: ' + result.error.message, false); return; }
+    calls = [];
+    parsedOS = [];
+    render();
+    notify('Todos os chamados foram excluídos.', true);
   });
 
   document.getElementById('addButton').addEventListener('click', async () => {
