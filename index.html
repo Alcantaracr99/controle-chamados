@@ -150,7 +150,7 @@
 
   function routeStreet(item) {
     const raw = String(item.endereco || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
-    const street = raw.match(/\bRUA\s*([0-9]{1,2}(?:\s*\/\s*[0-9]{1,2})?|PRINCIPAL)\b/i);
+    const street = raw.match(/RUA\s*([0-9]{1,2}(?:\s*\/\s*[0-9]{1,2})?|PRINCIPAL)\b/i);
     if (street) return 'RUA ' + street[1].replace(/\s+/g, '').replace('/', '/');
     if (raw.includes('CANA DO REINO')) return 'CANA DO REINO';
     return 'RUA NÃO IDENTIFICADA';
