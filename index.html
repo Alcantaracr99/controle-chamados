@@ -13,8 +13,10 @@
     .stat,.panel{background:white;border:1px solid #e1e8f0;border-radius:12px;padding:16px;box-shadow:0 2px 8px #10243a0a}
     .stat span{display:block;color:#64748b;font-size:.85rem}.stat strong{font-size:1.55rem}
     .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:14px}
-    button{border:0;border-radius:8px;padding:10px 14px;font-weight:650;cursor:pointer;background:#1769aa;color:white}
-    button.secondary{background:#e8eef5;color:#20364b}button.danger{background:#b42318}
+    button{border:1px solid transparent;border-radius:8px;padding:10px 14px;font-weight:650;cursor:pointer;background:transparent;color:#1769aa;transition:background .15s ease,color .15s ease,border-color .15s ease}
+    button:hover,button:focus-visible,button:active{background:#1769aa;color:white;border-color:#1769aa;outline:none}
+    button.secondary{color:#20364b}button.secondary:hover,button.secondary:focus-visible,button.secondary:active{background:#e8eef5;color:#20364b;border-color:#d6dee8}
+    button.danger{color:#b42318}button.danger:hover,button.danger:focus-visible,button.danger:active{background:#b42318;color:white;border-color:#b42318}
     .table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:850px}th,td{padding:11px 9px;border-bottom:1px solid #e8edf3;text-align:left;vertical-align:middle}
     th{font-size:.8rem;color:#607187;background:#f8fafc}td input,td select,td textarea{width:100%;min-width:90px;border:1px solid #d6dee8;border-radius:6px;padding:8px;font:inherit;background:white}
     td textarea{min-width:160px;resize:vertical}td .actions{display:flex;gap:6px}
