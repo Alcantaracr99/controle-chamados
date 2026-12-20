@@ -20,7 +20,12 @@
     button:disabled{opacity:.45;cursor:not-allowed}
     .table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:1050px}th,td{padding:11px 9px;border-bottom:1px solid #e8edf3;text-align:left;vertical-align:middle}
     th{font-size:.8rem;color:#607187;background:#f8fafc}td input,td select,td textarea{width:100%;min-width:90px;border:1px solid #d6dee8;border-radius:6px;padding:8px;font:inherit;background:white}
-    td textarea{min-width:160px;resize:vertical}td .actions{display:flex;gap:6px}
+    td textarea{min-width:160px;resize:vertical}
+    .phone-field{display:flex;align-items:center;gap:5px;width:100%;min-width:145px;border:1px solid #d6dee8;border-radius:6px;padding:4px;background:white}
+    .phone-field input{min-width:0!important;flex:1;border:0!important;padding:5px!important;outline:none}
+    .phone-field a{flex:none;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;background:#e9f7ef;color:#16834a;border-radius:5px;padding:7px;font-size:.78rem;font-weight:700}
+    .phone-field a:hover{background:#16834a;color:white}
+    td .actions{display:flex;gap:6px}
     .empty{text-align:center;color:#68788b;padding:30px}.notice{padding:12px 14px;border-radius:8px;margin:0 0 16px;background:#fff7e6;color:#815400;border:1px solid #f4dfad}
     .notice.ok{background:#eaf7ef;color:#17643a;border-color:#b8e2c7}
     @media(max-width:620px){main{margin:16px auto}.stats{gap:8px}.stat{padding:12px}.stat strong{font-size:1.25rem}.stat span{font-size:.75rem}header{padding:18px}}
@@ -151,13 +156,13 @@
     }
     body.innerHTML = calls.map(item => {
       const phoneLink = waUrl(item.telefone);
-      const phone = phoneLink === '#' ? esc(item.telefone || 'Sem telefone') : '<a href="' + phoneLink + '" target="_blank" rel="noopener">' + esc(item.telefone) + '</a>';
+      const phoneAction = phoneLink === '#' ? '' : '<a href="' + phoneLink + '" target="_blank" rel="noopener" aria-label="Abrir conversa no WhatsApp" title="Abrir conversa no WhatsApp">WhatsApp</a>';
       const locked = currentRole !== 'gerencia' ? ' disabled' : '';
       const deleteButton = isManager ? '<button class="delete danger" type="button">Excluir</button>' : '';
       return '<tr data-id="' + esc(item.id) + '">' +
         '<td><input data-field="cliente_id" aria-label="ID do cliente" value="' + esc(item.cliente_id) + '"' + locked + '></td>' +
         '<td><input data-field="cliente_nome" aria-label="Nome do cliente" value="' + esc(item.cliente_nome) + '"' + locked + '></td>' +
-        '<td>' + phone + '<input data-field="telefone" aria-label="Telefone" value="' + esc(item.telefone) + '"' + locked + '></td>' +
+        '<td><div class="phone-field"><input data-field="telefone" aria-label="Telefone" value="' + esc(item.telefone) + '"' + locked + '>' + phoneAction + '</div></td>' +
         '<td><textarea data-field="endereco" aria-label="Endereço e detalhes" rows="2"' + locked + '>' + esc(item.endereco) + '</textarea></td>' +
         '<td><textarea data-field="descricao" aria-label="Problema ou OS" rows="2"' + locked + '>' + esc(item.descricao) + '</textarea></td>' +
         '<td><textarea data-field="servico_realizado" aria-label="Serviço realizado" rows="2">' + esc(item.servico_realizado || '') + '</textarea></td>' +
