@@ -9,7 +9,7 @@
     :root{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#172536;background:#f3f6fa}
     *{box-sizing:border-box}body{margin:0}header{background:#10243a;color:white;padding:22px max(18px,calc((100% - 1180px)/2))}
     header h1{margin:0;font-size:1.45rem}header p{margin:6px 0 0;color:#c6d4e2;font-size:.92rem}
-    main{max-width:1180px;margin:24px auto;padding:0 16px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}
+    main{max-width:1180px;margin:24px auto;padding:0 16px}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
     .stat,.panel{background:white;border:1px solid #e1e8f0;border-radius:12px;padding:16px;box-shadow:0 2px 8px #10243a0a}
     .stat span{display:block;color:#64748b;font-size:.85rem}.stat strong{font-size:1.55rem}
     .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:14px}
@@ -28,7 +28,7 @@
     td .actions{display:flex;gap:6px}
     .empty{text-align:center;color:#68788b;padding:30px}.notice{padding:12px 14px;border-radius:8px;margin:0 0 16px;background:#fff7e6;color:#815400;border:1px solid #f4dfad}
     .notice.ok{background:#eaf7ef;color:#17643a;border-color:#b8e2c7}
-    @media(max-width:620px){main{margin:16px auto}.stats{gap:8px}.stat{padding:12px}.stat strong{font-size:1.25rem}.stat span{font-size:.75rem}header{padding:18px}}
+    @media(max-width:760px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:620px){main{margin:16px auto}.stats{gap:8px}.stat{padding:12px}.stat strong{font-size:1.25rem}.stat span{font-size:.75rem}header{padding:18px}}
   </style>
 </head>
 <body>
@@ -49,8 +49,9 @@
   <div class="toolbar" style="justify-content:flex-end"><span id="userInfo" style="color:#64748b"></span><button id="logoutButton" class="secondary" type="button">Sair</button></div>
   <section class="stats" aria-label="Resumo dos chamados">
     <div class="stat"><span>Total de chamados</span><strong id="totalCount">0</strong></div>
-    <div class="stat"><span>Concluídos (✅)</span><strong id="doneCount">0</strong></div>
-    <div class="stat"><span>Pendentes / em atendimento</span><strong id="pendingCount">0</strong></div>
+    <div class="stat"><span>Serviços concluídos (✅)</span><strong id="doneCount">0</strong></div>
+    <div class="stat"><span>Serviços não concluídos (❌)</span><strong id="notDoneCount">0</strong></div>
+    <div class="stat"><span>Concluídos parcialmente (✅❌)</span><strong id="partialCount">0</strong></div>
   </section>
   <section id="importPanel" class="panel" style="margin-bottom:18px">
     <h2 style="margin:0 0 8px;font-size:1.05rem">Importar lista de OS do dia</h2>
@@ -176,7 +177,8 @@
   function updateStats() {
     document.getElementById('totalCount').textContent = calls.length;
     document.getElementById('doneCount').textContent = calls.filter(item => item.status === '✅').length;
-    document.getElementById('pendingCount').textContent = calls.filter(item => item.status !== '✅').length;
+    document.getElementById('notDoneCount').textContent = calls.filter(item => ['Pendente','Em andamento','❌'].includes(item.status)).length;
+    document.getElementById('partialCount').textContent = calls.filter(item => item.status === '✅❌').length;
   }
 
   function render() {
