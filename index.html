@@ -235,7 +235,7 @@
         '<td><select data-field="status" aria-label="Status">' + statusOptions.map(status => '<option ' + (item.status === status ? 'selected' : '') + '>' + esc(status) + '</option>').join('') + '</select></td>' +
         '<td><div class="actions"><button class="save" type="button">Salvar</button>' + deleteButton + '</div></td>' +
       '</tr>';
-    }).join('');
+    }).join('') || '<tr><td colspan="11" class="empty">Nenhum chamado nesta aba.</td></tr>';
   }
 
   function notify(message, ok) {
