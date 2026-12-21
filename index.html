@@ -26,7 +26,7 @@
     .phone-field a{flex:none;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;background:#e9f7ef;color:#16834a;border-radius:5px;padding:7px;font-size:.78rem;font-weight:700}
     .phone-field a:hover{background:#16834a;color:white}
     td .actions{display:flex;gap:6px}
-    .empty{text-align:center;color:#68788b;padding:30px}.notice{padding:12px 14px;border-radius:8px;margin:0 0 16px;background:#fff7e6;color:#815400;border:1px solid #f4dfad}
+    .empty{text-align:center;color:#68788b;padding:30px}.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}.tabs button{border:1px solid #d6dee8;color:#29445d;padding:9px 12px}.tabs button.active{background:#1769aa;color:white;border-color:#1769aa}.notice{padding:12px 14px;border-radius:8px;margin:0 0 16px;background:#fff7e6;color:#815400;border:1px solid #f4dfad}
     .notice.ok{background:#eaf7ef;color:#17643a;border-color:#b8e2c7}
     @media(max-width:760px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:620px){main{margin:16px auto}.stats{gap:8px}.stat{padding:12px}.stat strong{font-size:1.25rem}.stat span{font-size:.75rem}header{padding:18px}}
   </style>
@@ -64,11 +64,18 @@
     <div id="importPreview" style="margin-top:12px"></div>
   </section>
   <div class="toolbar"><strong>Chamados cadastrados</strong><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="deleteAllButton" class="danger" type="button">Excluir todos</button><button id="addButton" type="button">+ Novo chamado</button></div></div>
+  <nav id="callTabs" class="tabs" aria-label="Filtrar chamados">
+    <button type="button" data-filter="todos" class="active">Todos</button>
+    <button type="button" data-filter="nao_distribuidos">Não distribuídos</button>
+    <button type="button" data-filter="Técnico 1">Técnico 1</button>
+    <button type="button" data-filter="Técnico 2">Técnico 2</button>
+    <button type="button" data-filter="Técnico 3">Técnico 3</button>
+  </nav>
   <section class="panel">
     <div class="table-wrap">
       <table>
-        <thead><tr><th>ID cliente</th><th>Nome do cliente</th><th>Telefone</th><th>Disponibilidade</th><th>Endereço / detalhes</th><th>Problema / OS</th><th>Serviço realizado</th><th>Observações</th><th>Status</th><th>Ações</th></tr></thead>
-        <tbody id="callsBody"><tr><td colspan="10" class="empty">Carregando chamados…</td></tr></tbody>
+        <thead><tr><th>ID cliente</th><th>Nome do cliente</th><th>Telefone</th><th>Disponibilidade</th><th>Endereço / detalhes</th><th>Problema / OS</th><th>Responsável</th><th>Serviço realizado</th><th>Observações</th><th>Status</th><th>Ações</th></tr></thead>
+        <tbody id="callsBody"><tr><td colspan="11" class="empty">Carregando chamados…</td></tr></tbody>
       </table>
     </div>
   </section>
@@ -90,6 +97,8 @@
   let realtimeChannel = null;
   let currentRole = null;
   let currentEmail = null;
+  let activeFilter = 'todos';
+  const technicianNames = ['Técnico 1', 'Técnico 2', 'Técnico 3'];
 
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const statusOptions = ['Pendente','Em andamento','✅','❌','✅❌'];
@@ -188,14 +197,23 @@
     document.getElementById('addButton').hidden = !isManager;
     document.getElementById('deleteAllButton').hidden = !isManager || calls.length === 0;
     if (!calls.length) {
-      body.innerHTML = '<tr><td colspan="10" class="empty">Nenhum chamado cadastrado.</td></tr>';
+      body.innerHTML = '<tr><td colspan="11" class="empty">Nenhum chamado cadastrado.</td></tr>';
       return;
     }
-    const orderedCalls = sortCallsForRoute(calls);
+    const filteredCalls = calls.filter(item => {
+      if (activeFilter === 'todos') return true;
+      if (activeFilter === 'nao_distribuidos') return !item.tecnico_responsavel;
+      return item.tecnico_responsavel === activeFilter;
+    });
+    const orderedCalls = sortCallsForRoute(filteredCalls);
+    document.querySelectorAll('#callTabs [data-filter]').forEach(button => {
+      button.classList.toggle('active', button.dataset.filter === activeFilter);
+      button.setAttribute('aria-pressed', button.dataset.filter === activeFilter ? 'true' : 'false');
+    });
     let previousRouteGroup = '';
     body.innerHTML = orderedCalls.map(item => {
       const group = routeGroupLabel(item);
-      const groupHeader = group !== previousRouteGroup ? '<tr class="route-group"><td colspan="10" style="background:#edf3f8;color:#29445d;font-weight:700;padding:10px">' + esc(group) + '</td></tr>' : '';
+      const groupHeader = group !== previousRouteGroup ? '<tr class="route-group"><td colspan="11" style="background:#edf3f8;color:#29445d;font-weight:700;padding:10px">' + esc(group) + '</td></tr>' : '';
       previousRouteGroup = group;
       const phoneLink = waUrl(item.telefone);
       const phoneAction = phoneLink === '#' ? '' : '<a href="' + phoneLink + '" target="_blank" rel="noopener" aria-label="Abrir conversa no WhatsApp" title="Abrir conversa no WhatsApp">WhatsApp</a>';
@@ -208,6 +226,10 @@
         '<td><input data-field="disponibilidade" aria-label="Disponibilidade" value="' + esc(item.disponibilidade || '') + '"' + locked + '></td>' +
         '<td><textarea data-field="endereco" aria-label="Endereço e detalhes" rows="2"' + locked + '>' + esc(item.endereco) + '</textarea></td>' +
         '<td><textarea data-field="descricao" aria-label="Problema ou OS" rows="2"' + locked + '>' + esc(item.descricao) + '</textarea></td>' +
+        '<td><select data-field="tecnico_responsavel" aria-label="Técnico responsável"' + (isManager ? '' : ' disabled') + '>' +
+          '<option value=""' + (!item.tecnico_responsavel ? ' selected' : '') + '>Não distribuído</option>' +
+          technicianNames.map(name => '<option value="' + esc(name) + '"' + (item.tecnico_responsavel === name ? ' selected' : '') + '>' + esc(name) + '</option>').join('') +
+        '</select></td>' +
         '<td><textarea data-field="servico_realizado" aria-label="Serviço realizado" rows="2">' + esc(item.servico_realizado || '') + '</textarea></td>' +
         '<td><textarea data-field="observacao" aria-label="Observações" rows="2">' + esc(item.observacao || '') + '</textarea></td>' +
         '<td><select data-field="status" aria-label="Status">' + statusOptions.map(status => '<option ' + (item.status === status ? 'selected' : '') + '>' + esc(status) + '</option>').join('') + '</select></td>' +
@@ -259,6 +281,13 @@
         .subscribe();
     }
   }
+
+  document.getElementById('callTabs').addEventListener('click', event => {
+    const button = event.target.closest('[data-filter]');
+    if (!button) return;
+    activeFilter = button.dataset.filter;
+    render();
+  });
 
   document.getElementById('loginForm').addEventListener('submit', async event => {
     event.preventDefault();
@@ -342,7 +371,7 @@
     if (!client || currentRole !== 'gerencia') { notify('Somente a gerência pode cadastrar chamados.', false); return; }
     const result = await client.from('chamados').insert({
       cliente_id: '', cliente_nome: '', telefone: '', endereco: '', descricao: '',
-      disponibilidade: '', servico_realizado: '', observacao: '', status: 'Pendente'
+      disponibilidade: '', tecnico_responsavel: null, servico_realizado: '', observacao: '', status: 'Pendente'
     }).select().single();
     if (result.error) { notify('Erro ao criar chamado: ' + result.error.message, false); return; }
     calls.unshift(result.data);
@@ -356,7 +385,7 @@
     if (event.target.classList.contains('save')) {
       const payload = {};
       const allowedFields = currentRole === 'gerencia'
-        ? ['cliente_id','cliente_nome','telefone','disponibilidade','endereco','descricao','servico_realizado','observacao','status']
+        ? ['cliente_id','cliente_nome','telefone','disponibilidade','endereco','descricao','tecnico_responsavel','servico_realizado','observacao','status']
         : ['servico_realizado','observacao','status'];
       row.querySelectorAll('[data-field]').forEach(element => {
         if (allowedFields.includes(element.dataset.field)) payload[element.dataset.field] = element.value;
