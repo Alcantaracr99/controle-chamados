@@ -26,7 +26,7 @@
     .phone-field a{flex:none;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;background:#e9f7ef;color:#16834a;border-radius:5px;padding:7px;font-size:.78rem;font-weight:700}
     .phone-field a:hover{background:#16834a;color:white}
     td .actions{display:flex;gap:6px}
-    .empty{text-align:center;color:#68788b;padding:30px}.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}.tabs button{border:1px solid #d6dee8;color:#29445d;padding:9px 12px}.tabs button.active{background:#1769aa;color:white;border-color:#1769aa}.notice{padding:12px 14px;border-radius:8px;margin:0 0 16px;background:#fff7e6;color:#815400;border:1px solid #f4dfad}
+    .empty{text-align:center;color:#68788b;padding:30px}.workspace-heading{padding:2px 2px 14px}.workspace-heading h2{margin:0 0 4px;font-size:1.08rem;color:#20364b}.workspace-heading p{margin:0;color:#718096;font-size:.88rem}.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}.tabs button{border:1px solid #d6dee8;color:#29445d;padding:9px 12px}.tabs button.active{background:#1769aa;color:white;border-color:#1769aa}.notice{padding:12px 14px;border-radius:8px;margin:0 0 16px;background:#fff7e6;color:#815400;border:1px solid #f4dfad}
     .notice.ok{background:#eaf7ef;color:#17643a;border-color:#b8e2c7}
     @media(max-width:760px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:620px){main{margin:16px auto}.stats{gap:8px}.stat{padding:12px}.stat strong{font-size:1.25rem}.stat span{font-size:.75rem}header{padding:18px}}
   </style>
@@ -196,20 +196,30 @@
     document.getElementById('importPanel')?.toggleAttribute('hidden', !isManager);
     document.getElementById('addButton').hidden = !isManager;
     document.getElementById('deleteAllButton').hidden = !isManager || calls.length === 0;
-    if (!calls.length) {
-      body.innerHTML = '<tr><td colspan="11" class="empty">Nenhum chamado cadastrado.</td></tr>';
-      return;
-    }
+    document.querySelectorAll('#callTabs [data-filter]').forEach(button => {
+      button.classList.toggle('active', button.dataset.filter === activeFilter);
+      button.setAttribute('aria-pressed', button.dataset.filter === activeFilter ? 'true' : 'false');
+    });
+    const titles = {
+      todos: ['Todos os chamados', 'Visualização completa da equipe.'],
+      nao_distribuidos: ['Chamados não distribuídos', 'Chamados que ainda precisam ser atribuídos pela gerência.'],
+      'Técnico 1': ['Espaço do Técnico 1', 'Chamados atribuídos ao Técnico 1.'],
+      'Técnico 2': ['Espaço do Técnico 2', 'Chamados atribuídos ao Técnico 2.'],
+      'Técnico 3': ['Espaço do Técnico 3', 'Chamados atribuídos ao Técnico 3.']
+    };
+    const [workspaceTitle, workspaceDescription] = titles[activeFilter] || titles.todos;
+    document.getElementById('workspaceTitle').textContent = workspaceTitle;
     const filteredCalls = calls.filter(item => {
       if (activeFilter === 'todos') return true;
       if (activeFilter === 'nao_distribuidos') return !item.tecnico_responsavel;
       return item.tecnico_responsavel === activeFilter;
     });
+    document.getElementById('workspaceSummary').textContent = workspaceDescription + ' ' + filteredCalls.length + ' chamado(s).';
+    if (!calls.length) {
+      body.innerHTML = '<tr><td colspan="11" class="empty">Nenhum chamado cadastrado.</td></tr>';
+      return;
+    }
     const orderedCalls = sortCallsForRoute(filteredCalls);
-    document.querySelectorAll('#callTabs [data-filter]').forEach(button => {
-      button.classList.toggle('active', button.dataset.filter === activeFilter);
-      button.setAttribute('aria-pressed', button.dataset.filter === activeFilter ? 'true' : 'false');
-    });
     let previousRouteGroup = '';
     body.innerHTML = orderedCalls.map(item => {
       const group = routeGroupLabel(item);
