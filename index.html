@@ -318,11 +318,26 @@
   });
 
   document.getElementById('logoutButton').addEventListener('click', async () => {
-    const result = await client.auth.signOut();
-    if (result.error) { notify('Erro ao sair: ' + result.error.message, false); return; }
-    calls = [];
-    render();
-    await load();
+    const button = document.getElementById('logoutButton');
+    button.disabled = true;
+    try {
+      if (!client) throw new Error('A conexão com o Supabase não foi inicializada.');
+      const result = await client.auth.signOut({ scope: 'local' });
+      if (result.error) throw result.error;
+      currentRole = null;
+      currentEmail = null;
+      calls = [];
+      parsedOS = [];
+      document.getElementById('appContent').hidden = true;
+      document.getElementById('loginPanel').hidden = false;
+      document.getElementById('loginPassword').value = '';
+      document.getElementById('loginEmail').value = '';
+      notify('Você saiu do sistema com segurança.', true);
+    } catch (error) {
+      notify('Não foi possível sair: ' + (error.message || 'erro desconhecido'), false);
+    } finally {
+      button.disabled = false;
+    }
   });
 
   document.getElementById('previewImport').addEventListener('click', () => {
