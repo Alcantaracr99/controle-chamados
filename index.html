@@ -197,6 +197,10 @@
   function render() {
     updateStats();
     const isManager = currentRole === 'gerencia';
+    // A aba de chamados não distribuídos é uma ferramenta exclusiva da gerência.
+    const unassignedTab = document.querySelector('#callTabs [data-filter="nao_distribuidos"]');
+    if (unassignedTab) unassignedTab.hidden = !isManager;
+    if (!isManager && activeFilter === 'nao_distribuidos') activeFilter = 'todos';
     document.getElementById('importPanel')?.toggleAttribute('hidden', !isManager);
     document.getElementById('addButton').hidden = !isManager;
     document.getElementById('deleteAllButton').hidden = !isManager || calls.length === 0;
