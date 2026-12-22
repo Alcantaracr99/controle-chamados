@@ -364,12 +364,11 @@
     });
   }
 
-  document.getElementById('previewImport').addEventListener('click', () => {
-    parsedOS = parseOS(document.getElementById('osInput').value);
+  function renderImportPreview() {
     const preview = document.getElementById('importPreview');
     if (!parsedOS.length) {
       document.getElementById('confirmImport').disabled = true;
-      preview.textContent = 'Não encontrei chamados. Confira se cada bloco começa com “Cliente ID:”.';
+      preview.textContent = 'Não há chamados novos para importar.';
       return;
     }
     const classified = classifyImportItems(parsedOS, calls);
@@ -378,8 +377,9 @@
     document.getElementById('confirmImport').disabled = validItems.length === 0;
     const orderedPreview = sortCallsForRoute(classified);
     let lastPreviewGroup = '';
-    preview.innerHTML = '<strong>' + parsedOS.length + ' chamado(s) identificado(s): ' + validItems.length + ' novo(s) e ' + duplicates.length + ' duplicado(s).</strong>' +
-      (duplicates.length ? '<div class="notice" style="margin-top:8px">Os chamados duplicados pelo ID serão ignorados. A identificação é feita pelo ID do cliente; telefones iguais em IDs diferentes não bloqueiam a importação.</div>' : '') +
+    preview.innerHTML = '<strong>' + parsedOS.length + ' chamado(s) na prévia: ' + validItems.length + ' novo(s) e ' + duplicates.length + ' duplicado(s).</strong>' +
+      (duplicates.length ? '<div class="notice" style="margin-top:8px">Os IDs duplicados serão excluídos da prévia se você usar o botão abaixo. Telefones iguais com IDs diferentes são permitidos.</div>' +
+        '<button id="removeDuplicateItems" class="secondary" type="button" style="margin-top:4px">Excluir ' + duplicates.length + ' duplicado(s) da lista</button>' : '') +
       '<div style="display:grid;gap:8px;margin-top:10px">' +
       orderedPreview.map(item => {
         const group = routeGroupLabel(item);
@@ -387,7 +387,7 @@
         lastPreviewGroup = group;
         return heading + '<div style="border:1px solid ' + (item.duplicateReason ? '#e4a6a2' : '#e1e8f0') + ';border-radius:8px;padding:10px">' +
           '<strong>' + esc(item.cliente_id) + ' — ' + esc(item.cliente_nome) + '</strong>' +
-          (item.duplicateReason ? '<div style="color:#b42318;font-weight:700">Duplicado: ' + esc(item.duplicateReason) + ' — não será importado.</div>' : '<div style="color:#17643a;font-weight:700">Novo chamado — poderá ser importado.</div>') +
+          (item.duplicateReason ? '<div style="color:#b42318;font-weight:700">Duplicado: ' + esc(item.duplicateReason) + '</div>' : '<div style="color:#17643a;font-weight:700">Novo chamado</div>') +
           '<div><b>Telefone:</b> ' + esc(item.telefone || 'Não identificado') + '</div>' +
           '<div><b>Endereço:</b> ' + esc(item.endereco || 'Não identificado') + '</div>' +
           '<div><b>Problema:</b> ' + esc(item.descricao || 'Não identificado') + '</div>' +
@@ -395,6 +395,26 @@
           (item.observacao ? '<div><b>Observação:</b> ' + esc(item.observacao) + '</div>' : '') +
           '</div>';
       }).join('') + '</div>';
+  }
+
+  document.getElementById('previewImport').addEventListener('click', () => {
+    parsedOS = parseOS(document.getElementById('osInput').value);
+    if (!parsedOS.length) {
+      document.getElementById('confirmImport').disabled = true;
+      document.getElementById('importPreview').textContent = 'Não encontrei chamados. Confira se cada bloco começa com “Cliente ID:”.';
+      return;
+    }
+    renderImportPreview();
+  });
+
+  document.getElementById('importPreview').addEventListener('click', event => {
+    if (event.target.id !== 'removeDuplicateItems') return;
+    const before = parsedOS.length;
+    parsedOS = classifyImportItems(parsedOS, calls)
+      .filter(item => !item.duplicateReason)
+      .map(({ duplicateReason, ...item }) => item);
+    renderImportPreview();
+    notify((before - parsedOS.length) + ' chamado(s) duplicado(s) removido(s) da prévia. Os registros já existentes no banco não foram excluídos.', true);
   });
 
   document.getElementById('confirmImport').addEventListener('click', async () => {
