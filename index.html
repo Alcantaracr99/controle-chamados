@@ -58,14 +58,6 @@
     <p style="margin:0 0 10px;color:#64748b;font-size:.9rem">Cole abaixo a mensagem completa. Separe cada chamado pelo campo “Cliente ID”. Confira a prévia antes de importar.</p>
     <textarea id="osInput" rows="8" style="width:100%;border:1px solid #d6dee8;border-radius:8px;padding:10px;font:inherit" placeholder="Cliente ID: 2851 – NOME DO CLIENTE&#10;Serviço: ...&#10;Disponibilidade: ...&#10;Telefone: ...&#10;Endereço: ...&#10;Observação: ..."></textarea>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:10px">
-      <label style="display:grid;gap:5px;color:#526477;font-size:.88rem">Importar para
-        <select id="importTechnician" style="min-width:190px;padding:10px;border:1px solid #d6dee8;border-radius:8px;font:inherit;background:white">
-          <option value="">Não distribuir</option>
-          <option value="Técnico 1">Técnico 1</option>
-          <option value="Técnico 2">Técnico 2</option>
-          <option value="Técnico 3">Técnico 3</option>
-        </select>
-      </label>
       <button id="previewImport" type="button">Analisar lista</button>
       <button id="confirmImport" class="secondary" type="button" disabled>Importar chamados</button>
     </div>
@@ -86,7 +78,7 @@
     </div>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>ID cliente</th><th>Nome do cliente</th><th>Telefone</th><th>Disponibilidade</th><th>Endereço / detalhes</th><th>Problema / OS</th><th>Responsável</th><th>Serviço realizado</th><th>Observações</th><th>Status</th><th>Ações</th></tr></thead>
+        <thead id="callsHead"></thead>
         <tbody id="callsBody"><tr><td colspan="11" class="empty">Carregando chamados…</td></tr></tbody>
       </table>
     </div>
@@ -227,15 +219,22 @@
       return item.tecnico_responsavel === activeFilter;
     });
     document.getElementById('workspaceSummary').textContent = workspaceDescription + ' ' + filteredCalls.length + ' chamado(s).';
+    // A distribuição fica disponível na visão geral da gerência; nas abas dos técnicos,
+    // a própria aba já identifica o responsável e a coluna é ocultada.
+    const showAssignment = isManager && !technicianNames.includes(activeFilter);
+    const columnCount = showAssignment ? 11 : 10;
+    document.getElementById('callsHead').innerHTML = '<tr><th>ID cliente</th><th>Nome do cliente</th><th>Telefone</th><th>Disponibilidade</th><th>Endereço / detalhes</th><th>Problema / OS</th>' +
+      (showAssignment ? '<th>Distribuir para</th>' : '') +
+      '<th>Serviço realizado</th><th>Observações</th><th>Status</th><th>Ações</th></tr>';
     if (!calls.length) {
-      body.innerHTML = '<tr><td colspan="11" class="empty">Nenhum chamado cadastrado.</td></tr>';
+      body.innerHTML = '<tr><td colspan="' + columnCount + '" class="empty">Nenhum chamado cadastrado.</td></tr>';
       return;
     }
     const orderedCalls = sortCallsForRoute(filteredCalls);
     let previousRouteGroup = '';
     body.innerHTML = orderedCalls.map(item => {
       const group = routeGroupLabel(item);
-      const groupHeader = group !== previousRouteGroup ? '<tr class="route-group"><td colspan="11" style="background:#edf3f8;color:#29445d;font-weight:700;padding:10px">' + esc(group) + '</td></tr>' : '';
+      const groupHeader = group !== previousRouteGroup ? '<tr class="route-group"><td colspan="' + columnCount + '" style="background:#edf3f8;color:#29445d;font-weight:700;padding:10px">' + esc(group) + '</td></tr>' : '';
       previousRouteGroup = group;
       const phoneLink = waUrl(item.telefone);
       const phoneAction = phoneLink === '#' ? '' : '<a href="' + phoneLink + '" target="_blank" rel="noopener" aria-label="Abrir conversa no WhatsApp" title="Abrir conversa no WhatsApp">WhatsApp</a>';
@@ -248,16 +247,16 @@
         '<td><input data-field="disponibilidade" aria-label="Disponibilidade" value="' + esc(item.disponibilidade || '') + '"' + locked + '></td>' +
         '<td><textarea data-field="endereco" aria-label="Endereço e detalhes" rows="2"' + locked + '>' + esc(item.endereco) + '</textarea></td>' +
         '<td><textarea data-field="descricao" aria-label="Problema ou OS" rows="2"' + locked + '>' + esc(item.descricao) + '</textarea></td>' +
-        '<td><select data-field="tecnico_responsavel" aria-label="Técnico responsável"' + (isManager ? '' : ' disabled') + '>' +
+        (showAssignment ? '<td><select data-field="tecnico_responsavel" aria-label="Distribuir para">' +
           '<option value=""' + (!item.tecnico_responsavel ? ' selected' : '') + '>Não distribuído</option>' +
           technicianNames.map(name => '<option value="' + esc(name) + '"' + (item.tecnico_responsavel === name ? ' selected' : '') + '>' + esc(name) + '</option>').join('') +
-        '</select></td>' +
+        '</select></td>' : '') +
         '<td><textarea data-field="servico_realizado" aria-label="Serviço realizado" rows="2">' + esc(item.servico_realizado || '') + '</textarea></td>' +
         '<td><textarea data-field="observacao" aria-label="Observações" rows="2">' + esc(item.observacao || '') + '</textarea></td>' +
         '<td><select data-field="status" aria-label="Status">' + statusOptions.map(status => '<option ' + (item.status === status ? 'selected' : '') + '>' + esc(status) + '</option>').join('') + '</select></td>' +
         '<td><div class="actions"><button class="save" type="button">Salvar</button>' + deleteButton + '</div></td>' +
       '</tr>';
-    }).join('') || '<tr><td colspan="11" class="empty">Nenhum chamado nesta aba.</td></tr>';
+    }).join('') || '<tr><td colspan="' + columnCount + '" class="empty">Nenhum chamado nesta aba.</td></tr>';
   }
 
   function notify(message, ok) {
@@ -308,8 +307,6 @@
     const button = event.target.closest('[data-filter]');
     if (!button) return;
     activeFilter = button.dataset.filter;
-    const importTechnician = document.getElementById('importTechnician');
-    importTechnician.value = technicianNames.includes(activeFilter) ? activeFilter : '';
     render();
   });
 
@@ -379,8 +376,8 @@
   document.getElementById('confirmImport').addEventListener('click', async () => {
     if (!client || currentRole !== 'gerencia') { notify('Somente a gerência pode importar chamados.', false); return; }
     if (!parsedOS.length) return;
-    const selectedTechnician = document.getElementById('importTechnician').value || null;
-    const callsToImport = parsedOS.map(item => ({ ...item, tecnico_responsavel: selectedTechnician }));
+    // Chamados entram sem atribuição; a gerência distribui depois pela visão "Todos".
+    const callsToImport = parsedOS.map(item => ({ ...item, tecnico_responsavel: null }));
     const result = await client.from('chamados').insert(callsToImport).select();
     if (result.error) { notify('Erro ao importar: ' + result.error.message, false); return; }
     calls = (result.data || []).concat(calls);
