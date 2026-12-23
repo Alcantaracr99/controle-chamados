@@ -28,11 +28,21 @@
     td .actions{display:flex;gap:6px}
     .empty{text-align:center;color:#68788b;padding:30px}.workspace-heading{padding:2px 2px 14px}.workspace-heading h2{margin:0 0 4px;font-size:1.08rem;color:#20364b}.workspace-heading p{margin:0;color:#718096;font-size:.88rem}.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}.tabs button{border:1px solid #d6dee8;color:#29445d;padding:9px 12px}.tabs button.active{background:#1769aa;color:white;border-color:#1769aa}.notice{padding:12px 14px;border-radius:8px;margin:0 0 16px;background:#fff7e6;color:#815400;border:1px solid #f4dfad}
     .notice.ok{background:#eaf7ef;color:#17643a;border-color:#b8e2c7}
+    .brand-lockup{display:flex;align-items:center;gap:13px}.brand-mark{width:42px;height:42px;border-radius:12px;background:#f18a70;color:#10243a;display:grid;place-items:center;font-weight:900;font-size:1.15rem}.brand-copy h1{margin:0;font-size:1.55rem;letter-spacing:.02em}.brand-copy p{margin:4px 0 0;color:#c6d4e2;font-size:.8rem;letter-spacing:.08em}
+    .call-board{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:2px}
+    .call-lane{background:#f7f9fc;border:1px solid #e1e8f0;border-radius:12px;padding:10px;min-width:0}
+    .lane-heading{display:flex;align-items:center;gap:8px;margin:0 0 9px;color:#263d53;font-size:.9rem}.lane-dot{width:9px;height:9px;border-radius:50%;background:#89939f}.done .lane-dot{background:#269b68}.failed .lane-dot{background:#d65353}.partial .lane-dot{background:#e58a36}.lane-count{margin-left:auto;background:#e8edf3;border-radius:20px;padding:2px 8px;font-size:.76rem;color:#526579}
+    .call-card{background:white;border:1px solid #e0e7ef;border-radius:9px;padding:11px;margin-bottom:8px;box-shadow:0 1px 4px #10243a0a}.call-card:last-child{margin-bottom:0}.card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.client-heading{display:grid;gap:2px;min-width:0}.client-heading strong{font-size:.91rem;color:#1d344a}.client-heading small{font-size:.72rem;color:#718096}.card-address{font-size:.8rem;color:#40566b;margin-top:7px}.card-problem{font-size:.82rem;color:#253c51;margin-top:4px;font-weight:600}.card-meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;color:#718096;font-size:.72rem;margin-top:7px}.whatsapp-link{color:#16834a;text-decoration:none;font-weight:700}.status-choices{display:flex;gap:4px;flex:none}.status-choice{width:29px;height:29px;padding:0;border:1px solid #dfe5ec;border-radius:7px;color:#9aa3ad;background:#f5f7f9;font-size:.82rem}.status-choice:hover{background:#edf1f5;color:#566575;border-color:#ccd5df}.status-choice.done.selected{background:#e7f5ed;color:#16834a;border-color:#a8d9ba}.status-choice.failed.selected{background:#fff0ef;color:#c53d36;border-color:#edb8b4}.status-choice.partial.selected{background:#fff5e8;color:#c47a22;border-color:#f0d0a3}
+    .card-edit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:10px;padding-top:9px;border-top:1px solid #edf1f5}.card-field{display:grid;gap:3px;min-width:0}.card-field span{font-size:.68rem;color:#718096}.card-field input,.card-field select,.card-field textarea{width:100%;min-width:0;border:1px solid #d8e0e9;border-radius:6px;padding:6px;font:inherit;font-size:.76rem;background:white;color:#26384a}.card-field textarea{resize:vertical}.card-field input:disabled,.card-field textarea:disabled{background:#f5f7f9;color:#667789}.card-actions{display:flex;gap:7px;margin-top:9px;justify-content:flex-end}.card-actions button{font-size:.75rem;padding:7px 10px}.lane-empty{font-size:.76rem;color:#98a2ad;text-align:center;padding:12px 4px;margin:0}
+    footer{max-width:1180px;margin:0 auto;padding:18px 16px 26px;text-align:center;color:#718096;font-size:.78rem}
+    @media(max-width:760px){.call-board{grid-template-columns:1fr}.card-edit-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:420px){.card-top{flex-direction:column}.status-choices{align-self:flex-end}.card-edit-grid{grid-template-columns:1fr}}
+
     @media(max-width:760px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:620px){main{margin:16px auto}.stats{gap:8px}.stat{padding:12px}.stat strong{font-size:1.25rem}.stat span{font-size:.75rem}header{padding:18px}}
   </style>
 </head>
 <body>
-<header><h1>Controle de Chamados</h1><p>Visualize, atualize e acompanhe os chamados da equipe.</p></header>
+<header><div class="brand-lockup"><div class="brand-mark" aria-hidden="true">7</div><div class="brand-copy"><h1>7Telecom</h1><p>SOLUÇÕES EM INTERNET</p></div></div></header>
 <main>
   <div id="connectionNotice" class="notice">Configure o Supabase para ativar o salvamento e o compartilhamento online.</div>
   <section id="loginPanel" class="panel" style="max-width:440px;margin:24px auto">
@@ -86,6 +96,7 @@
   <p style="color:#718096;font-size:.82rem;margin:12px 2px">As alterações salvas ficam disponíveis para os usuários autorizados.</p>
   </div>
 </main>
+<footer>Desenvolvido por <strong>Carlos Alcântara</strong></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="./config.js"></script>
 <script>
@@ -105,7 +116,7 @@
   const technicianNames = ['Técnico 1', 'Técnico 2', 'Técnico 3'];
 
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const statusOptions = ['Pendente','Em andamento','✅','❌','✅❌'];
+  const statusOptions = ['Pendente','✅','❌','✅❌'];
 
   function waUrl(phone) {
     const digits = String(phone || '').replace(/\D/g, '');
@@ -190,14 +201,13 @@
   function updateStats() {
     document.getElementById('totalCount').textContent = calls.length;
     document.getElementById('doneCount').textContent = calls.filter(item => item.status === '✅').length;
-    document.getElementById('notDoneCount').textContent = calls.filter(item => ['Pendente','Em andamento','❌'].includes(item.status)).length;
+    document.getElementById('notDoneCount').textContent = calls.filter(item => item.status === '❌').length;
     document.getElementById('partialCount').textContent = calls.filter(item => item.status === '✅❌').length;
   }
 
   function render() {
     updateStats();
     const isManager = currentRole === 'gerencia';
-    // A aba de chamados não distribuídos é uma ferramenta exclusiva da gerência.
     const unassignedTab = document.querySelector('#callTabs [data-filter="nao_distribuidos"]');
     if (unassignedTab) unassignedTab.hidden = !isManager;
     if (!isManager && activeFilter === 'nao_distribuidos') activeFilter = 'todos';
@@ -209,8 +219,8 @@
       button.setAttribute('aria-pressed', button.dataset.filter === activeFilter ? 'true' : 'false');
     });
     const titles = {
-      todos: ['Todos os chamados', 'Visualização completa da equipe.'],
-      nao_distribuidos: ['Chamados não distribuídos', 'Chamados que ainda precisam ser atribuídos pela gerência.'],
+      todos: ['Todos os chamados', 'Visão geral da equipe.'],
+      nao_distribuidos: ['Chamados não distribuídos', 'Chamados aguardando atribuição.'],
       'Técnico 1': ['Espaço do Técnico 1', 'Chamados atribuídos ao Técnico 1.'],
       'Técnico 2': ['Espaço do Técnico 2', 'Chamados atribuídos ao Técnico 2.'],
       'Técnico 3': ['Espaço do Técnico 3', 'Chamados atribuídos ao Técnico 3.']
@@ -223,44 +233,60 @@
       return item.tecnico_responsavel === activeFilter;
     });
     document.getElementById('workspaceSummary').textContent = workspaceDescription + ' ' + filteredCalls.length + ' chamado(s).';
-    // A distribuição fica disponível na visão geral da gerência; nas abas dos técnicos,
-    // a própria aba já identifica o responsável e a coluna é ocultada.
-    const showAssignment = isManager && !technicianNames.includes(activeFilter);
-    const columnCount = showAssignment ? 11 : 10;
-    document.getElementById('callsHead').innerHTML = '<tr><th>ID cliente</th><th>Nome do cliente</th><th>Telefone</th><th>Disponibilidade</th><th>Endereço / detalhes</th><th>Problema / OS</th>' +
-      (showAssignment ? '<th>Distribuir para</th>' : '') +
-      '<th>Serviço realizado</th><th>Observações</th><th>Status</th><th>Ações</th></tr>';
+
+    const groups = [
+      { status: 'Pendente', title: 'Pendentes', tone: 'pending' },
+      { status: '✅', title: 'Concluídos', tone: 'done' },
+      { status: '❌', title: 'Não concluídos', tone: 'failed' },
+      { status: '✅❌', title: 'Parcialmente concluídos', tone: 'partial' }
+    ];
+    const statusButtons = (item) => [
+      { value: '✅', label: '✓', tone: 'done', title: 'Concluído' },
+      { value: '❌', label: '✕', tone: 'failed', title: 'Não concluído' },
+      { value: '✅❌', label: '✓✕', tone: 'partial', title: 'Parcialmente concluído' }
+    ].map(option => '<button type="button" class="status-choice ' + option.tone + (item.status === option.value ? ' selected' : '') + '" data-status="' + esc(option.value) + '" title="' + option.title + '" aria-pressed="' + (item.status === option.value ? 'true' : 'false') + '">' + option.label + '</button>').join('');
+
     if (!calls.length) {
-      body.innerHTML = '<tr><td colspan="' + columnCount + '" class="empty">Nenhum chamado cadastrado.</td></tr>';
+      body.innerHTML = '<tr><td colspan="1" class="empty">Nenhum chamado cadastrado.</td></tr>';
+      document.getElementById('callsHead').innerHTML = '';
       return;
     }
-    const orderedCalls = sortCallsForRoute(filteredCalls);
-    let previousRouteGroup = '';
-    body.innerHTML = orderedCalls.map(item => {
-      const group = routeGroupLabel(item);
-      const groupHeader = group !== previousRouteGroup ? '<tr class="route-group"><td colspan="' + columnCount + '" style="background:#edf3f8;color:#29445d;font-weight:700;padding:10px">' + esc(group) + '</td></tr>' : '';
-      previousRouteGroup = group;
-      const phoneLink = waUrl(item.telefone);
-      const phoneAction = phoneLink === '#' ? '' : '<a href="' + phoneLink + '" target="_blank" rel="noopener" aria-label="Abrir conversa no WhatsApp" title="Abrir conversa no WhatsApp">WhatsApp</a>';
-      const locked = currentRole !== 'gerencia' ? ' disabled' : '';
-      const deleteButton = isManager ? '<button class="delete danger" type="button">Excluir</button>' : '';
-      return groupHeader + '<tr data-id="' + esc(item.id) + '">' +
-        '<td><input data-field="cliente_id" aria-label="ID do cliente" value="' + esc(item.cliente_id) + '"' + locked + '></td>' +
-        '<td><input data-field="cliente_nome" aria-label="Nome do cliente" value="' + esc(item.cliente_nome) + '"' + locked + '></td>' +
-        '<td><div class="phone-field"><input data-field="telefone" aria-label="Telefone" value="' + esc(item.telefone) + '"' + locked + '>' + phoneAction + '</div></td>' +
-        '<td><input data-field="disponibilidade" aria-label="Disponibilidade" value="' + esc(item.disponibilidade || '') + '"' + locked + '></td>' +
-        '<td><textarea data-field="endereco" aria-label="Endereço e detalhes" rows="2"' + locked + '>' + esc(item.endereco) + '</textarea></td>' +
-        '<td><textarea data-field="descricao" aria-label="Problema ou OS" rows="2"' + locked + '>' + esc(item.descricao) + '</textarea></td>' +
-        (showAssignment ? '<td><select data-field="tecnico_responsavel" aria-label="Distribuir para">' +
-          '<option value=""' + (!item.tecnico_responsavel ? ' selected' : '') + '>Não distribuído</option>' +
-          technicianNames.map(name => '<option value="' + esc(name) + '"' + (item.tecnico_responsavel === name ? ' selected' : '') + '>' + esc(name) + '</option>').join('') +
-        '</select></td>' : '') +
-        '<td><textarea data-field="servico_realizado" aria-label="Serviço realizado" rows="2">' + esc(item.servico_realizado || '') + '</textarea></td>' +
-        '<td><textarea data-field="observacao" aria-label="Observações" rows="2">' + esc(item.observacao || '') + '</textarea></td>' +
-        '<td><select data-field="status" aria-label="Status">' + statusOptions.map(status => '<option ' + (item.status === status ? 'selected' : '') + '>' + esc(status) + '</option>').join('') + '</select></td>' +
-        '<td><div class="actions"><button class="save" type="button">Salvar</button>' + deleteButton + '</div></td>' +
-      '</tr>';
-    }).join('') || '<tr><td colspan="' + columnCount + '" class="empty">Nenhum chamado nesta aba.</td></tr>';
+    document.getElementById('callsHead').innerHTML = '';
+    body.innerHTML = '<tr><td colspan="1" style="padding:0;border:0"><div class="call-board">' +
+      groups.map(group => {
+        const groupCalls = sortCallsForRoute(filteredCalls.filter(item => {
+          const status = item.status || 'Pendente';
+          return group.status === status || (group.status === 'Pendente' && status === 'Em andamento');
+        }));
+        return '<section class="call-lane ' + group.tone + '">' +
+          '<div class="lane-heading"><span class="lane-dot"></span><strong>' + group.title + '</strong><span class="lane-count">' + groupCalls.length + '</span></div>' +
+          (groupCalls.length ? groupCalls.map(item => {
+            const locked = !isManager ? ' disabled' : '';
+            const phone = item.telefone ? '<a class="whatsapp-link" href="' + waUrl(item.telefone) + '" target="_blank" rel="noopener">WhatsApp</a>' : '';
+            const assignment = isManager ? '<label class="card-field"><span>Distribuir para</span><select data-field="tecnico_responsavel"><option value=""' + (!item.tecnico_responsavel ? ' selected' : '') + '>Não distribuído</option>' + technicianNames.map(name => '<option value="' + esc(name) + '"' + (item.tecnico_responsavel === name ? ' selected' : '') + '>' + esc(name) + '</option>').join('') + '</select></label>' : '';
+            return '<article class="call-card" data-id="' + esc(item.id) + '">' +
+              '<div class="card-top"><div class="client-heading"><strong>' + esc(item.cliente_nome || 'Cliente sem nome') + '</strong><small>OS ' + esc(item.cliente_id || item.id) + '</small></div>' +
+              '<div class="status-choices">' + statusButtons(item) + '</div></div>' +
+              '<div class="card-address">' + esc(item.endereco || 'Endereço não informado') + '</div>' +
+              '<div class="card-problem">' + esc(item.descricao || 'Problema não informado') + '</div>' +
+              '<div class="card-meta"><span>' + (item.telefone ? esc(item.telefone) : 'Sem telefone') + '</span>' + phone + (item.disponibilidade ? '<span>Disponibilidade: ' + esc(item.disponibilidade) + '</span>' : '') + '</div>' +
+              '<div class="card-edit-grid">' +
+                '<label class="card-field"><span>Cliente ID</span><input data-field="cliente_id" value="' + esc(item.cliente_id) + '"' + locked + '></label>' +
+                '<label class="card-field"><span>Nome</span><input data-field="cliente_nome" value="' + esc(item.cliente_nome) + '"' + locked + '></label>' +
+                '<label class="card-field"><span>Telefone</span><input data-field="telefone" value="' + esc(item.telefone) + '"' + locked + '></label>' +
+                '<label class="card-field"><span>Disponibilidade</span><input data-field="disponibilidade" value="' + esc(item.disponibilidade || '') + '"' + locked + '></label>' +
+                '<label class="card-field"><span>Endereço</span><textarea data-field="endereco" rows="2"' + locked + '>' + esc(item.endereco) + '</textarea></label>' +
+                '<label class="card-field"><span>Problema / OS</span><textarea data-field="descricao" rows="2"' + locked + '>' + esc(item.descricao) + '</textarea></label>' +
+                assignment +
+                '<label class="card-field"><span>Serviço realizado</span><textarea data-field="servico_realizado" rows="2">' + esc(item.servico_realizado || '') + '</textarea></label>' +
+                '<label class="card-field"><span>Observações</span><textarea data-field="observacao" rows="2">' + esc(item.observacao || '') + '</textarea></label>' +
+                '<input type="hidden" data-field="status" value="' + esc(item.status || 'Pendente') + '">' +
+              '</div>' +
+              '<div class="card-actions"><button class="save" type="button">Salvar alterações</button>' + (isManager ? '<button class="delete danger" type="button">Excluir</button>' : '') + '</div>' +
+            '</article>';
+          }).join('') : '<p class="lane-empty">Nenhum chamado nesta situação.</p>') +
+          '</section>';
+      }).join('') + '</div></td></tr>';
   }
 
   function notify(message, ok) {
@@ -474,9 +500,20 @@
   });
 
   body.addEventListener('click', async event => {
-    const row = event.target.closest('tr[data-id]');
+    const row = event.target.closest('[data-id]');
     if (!row || !client) return;
     const id = row.dataset.id;
+    if (event.target.classList.contains('status-choice')) {
+      const statusInput = row.querySelector('[data-field="status"]');
+      const nextStatus = event.target.dataset.status;
+      statusInput.value = statusInput.value === nextStatus ? 'Pendente' : nextStatus;
+      row.querySelectorAll('.status-choice').forEach(button => {
+        const active = button.dataset.status === statusInput.value;
+        button.classList.toggle('selected', active);
+        button.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+      return;
+    }
     if (event.target.classList.contains('save')) {
       const payload = {};
       const allowedFields = currentRole === 'gerencia'
