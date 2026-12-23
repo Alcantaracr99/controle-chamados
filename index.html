@@ -87,10 +87,7 @@
       <p id="workspaceSummary">Visualização completa da equipe.</p>
     </div>
     <div class="table-wrap">
-      <table>
-        <thead id="callsHead"></thead>
-        <tbody id="callsBody"><tr><td colspan="11" class="empty">Carregando chamados…</td></tr></tbody>
-      </table>
+      <div id="callsBody"><div class="empty">Carregando chamados…</div></div>
     </div>
   </section>
   <p style="color:#718096;font-size:.82rem;margin:12px 2px">As alterações salvas ficam disponíveis para os usuários autorizados.</p>
@@ -247,12 +244,10 @@
     ].map(option => '<button type="button" class="status-choice ' + option.tone + (item.status === option.value ? ' selected' : '') + '" data-status="' + esc(option.value) + '" title="' + option.title + '" aria-pressed="' + (item.status === option.value ? 'true' : 'false') + '">' + option.label + '</button>').join('');
 
     if (!calls.length) {
-      body.innerHTML = '<tr><td colspan="1" class="empty">Nenhum chamado cadastrado.</td></tr>';
-      document.getElementById('callsHead').innerHTML = '';
+      body.innerHTML = '<div class="empty">Nenhum chamado cadastrado.</div>';
       return;
     }
-    document.getElementById('callsHead').innerHTML = '';
-    body.innerHTML = '<tr><td colspan="1" style="padding:0;border:0"><div class="call-board">' +
+    body.innerHTML = '<div class="call-board">' +
       groups.map(group => {
         const groupCalls = sortCallsForRoute(filteredCalls.filter(item => {
           const status = item.status || 'Pendente';
@@ -286,7 +281,7 @@
             '</article>';
           }).join('') : '<p class="lane-empty">Nenhum chamado nesta situação.</p>') +
           '</section>';
-      }).join('') + '</div></td></tr>';
+      }).join('') + '</div>';
   }
 
   function notify(message, ok) {
