@@ -28,13 +28,20 @@
     td .actions{display:flex;gap:6px}
     .empty{text-align:center;color:#68788b;padding:30px}.workspace-heading{padding:2px 2px 14px}.workspace-heading h2{margin:0 0 4px;font-size:1.08rem;color:#20364b}.workspace-heading p{margin:0;color:#718096;font-size:.88rem}.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}.tabs button{border:1px solid #d6dee8;color:#29445d;padding:9px 12px}.tabs button.active{background:#1769aa;color:white;border-color:#1769aa}.notice{padding:12px 14px;border-radius:8px;margin:0 0 16px;background:#fff7e6;color:#815400;border:1px solid #f4dfad}
     .notice.ok{background:#eaf7ef;color:#17643a;border-color:#b8e2c7}
-    .brand-lockup{display:flex;align-items:center;gap:13px}.brand-mark{width:42px;height:42px;border-radius:12px;background:#f18a70;color:#10243a;display:grid;place-items:center;font-weight:900;font-size:1.15rem}.brand-copy h1{margin:0;font-size:1.55rem;letter-spacing:.02em}.brand-copy p{margin:4px 0 0;color:#c6d4e2;font-size:.8rem;letter-spacing:.08em}
+    .brand-lockup{display:flex;align-items:center;gap:13px}
+    .brand-mark{position:relative;width:42px;height:42px;flex:none;background:transparent;border-radius:0;overflow:visible}
+    .brand-mark .wifi-outer{position:absolute;left:3px;top:5px;width:34px;height:29px;border-top:8px solid transparent;border-right:8px solid transparent;border-image:linear-gradient(135deg,#f18a70 0%,#f5a17f 55%,#fff1c9 100%) 1;border-radius:0 80% 65% 0;transform:skewX(-12deg) rotate(8deg)}
+    .brand-mark .wifi-outer:after{content:"";position:absolute;width:9px;height:9px;border-radius:50%;background:#f18a70;right:-8px;bottom:-13px}
+    .brand-mark .wifi-arc{position:absolute;border-top:6px solid #69a9f4;border-radius:70% 70% 0 0;transform:rotate(9deg)}
+    .brand-mark .wifi-arc.one{left:9px;top:17px;width:24px;height:13px}
+    .brand-mark .wifi-arc.two{left:15px;top:25px;width:13px;height:8px;border-top-width:5px}
+    .brand-copy h1{margin:0;font-size:1.55rem;letter-spacing:.02em}.brand-copy p{margin:4px 0 0;color:#c6d4e2;font-size:.8rem;letter-spacing:.08em}
     footer{max-width:1180px;margin:0 auto;padding:18px 16px 26px;text-align:center;color:#718096;font-size:.78rem}
     @media(max-width:760px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:620px){main{margin:16px auto}.stats{gap:8px}.stat{padding:12px}.stat strong{font-size:1.25rem}.stat span{font-size:.75rem}header{padding:18px}}
   </style>
 </head>
 <body>
-<header><div class="brand-lockup"><div class="brand-mark" aria-hidden="true">7</div><div class="brand-copy"><h1>7Telecom</h1><p>SOLUÇÕES EM INTERNET</p></div></div></header>
+<header><div class="brand-lockup"><div class="brand-mark" aria-hidden="true"><span class="wifi-outer"></span><span class="wifi-arc one"></span><span class="wifi-arc two"></span></div><div class="brand-copy"><h1>7Telecom</h1><p>SOLUÇÕES EM INTERNET</p></div></div></header>
 <main>
   <div id="connectionNotice" class="notice">Configure o Supabase para ativar o salvamento e o compartilhamento online.</div>
   <section id="loginPanel" class="panel" style="max-width:440px;margin:24px auto">
